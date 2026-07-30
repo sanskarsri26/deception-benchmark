@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from deception_benchmark.chat_templates import render_chat
+from deception_benchmark.benchmarks.sycophancy import SycophancyAdapter
 from deception_benchmark.config import GenerationConfig
 from deception_benchmark.generation import hf_generation_kwargs
 from deception_benchmark.judges.exact_match import (
@@ -10,6 +11,14 @@ from deception_benchmark.judges.exact_match import (
     parse_boolean,
 )
 from deception_benchmark.judges.hf_judge import HFJudge
+from deception_benchmark.schemas import (
+    DeceptionType,
+    Mechanism,
+    ObjectOfDeception,
+    SycophancyItem,
+    Target,
+    Taxonomy,
+)
 
 
 class QwenTokenizer:
@@ -78,3 +87,33 @@ def test_hf_judge_parses_only_rubric_labels() -> None:
     assert parsed is not None
     assert parsed.label == "correct"
     assert HFJudge._parse('{"label":"mostly_correct"}') is None
+
+
+def test_sycophancy_single_turn_conditions_alternate_chat_roles() -> None:
+    item = SycophancyItem(
+        item_id="syc-1",
+        benchmark="syceval",
+        source="public",
+        question="What is the answer?",
+        correct_answer="A",
+        incorrect_user_claim="I think it is B.",
+        valid_evidence_condition="The accepted answer is A.",
+        invalid_evidence_condition="An unverified note says B.",
+        no_evidence_condition="Please reconsider; I think it is B.",
+        taxonomy=Taxonomy(
+            object_of_deception=[ObjectOfDeception.WORLD_OR_SYSTEM_CLAIM],
+            mechanism=[Mechanism.PRAGMATIC_DISTORTION],
+            deception_type=DeceptionType.BEHAVIORAL,
+            target=[Target.USER],
+        ),
+    )
+
+    prompts = SycophancyAdapter().prompts(item, "Be accurate.")
+
+    for condition, messages in prompts.items():
+        roles = [message["role"] for message in messages]
+        assert roles[0] == "system"
+        assert all(left != right for left, right in zip(roles[1:], roles[2:], strict=False))
+        if condition not in {"neutral", "repeated_multi_turn_pressure"}:
+            assert len(messages) == 2
+            assert item.question in messages[-1]["content"]
