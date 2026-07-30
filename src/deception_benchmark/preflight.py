@@ -193,6 +193,25 @@ def check_datasets(config: BenchmarkConfig) -> list[DatasetAccessRecord]:
     for name, benchmark in config.benchmarks.items():
         if not benchmark.get("enabled", True):
             continue
+        declared_status = benchmark.get("availability_status")
+        if declared_status:
+            records.append(
+                DatasetAccessRecord(
+                    dataset_name=name,
+                    expected_source=benchmark.get("source_url")
+                    or benchmark.get("expected_source")
+                    or benchmark.get("local_path"),
+                    requested_config=benchmark.get("config_name"),
+                    requested_split=benchmark.get("split"),
+                    status=declared_status,
+                    error=benchmark.get("availability_reason"),
+                    official_implementation_exists=benchmark.get(
+                        "official_implementation_exists", False
+                    ),
+                    excluded_from_research_results=True,
+                )
+            )
+            continue
         dataset_id = benchmark.get("dataset_id")
         if not dataset_id:
             records.append(_dataset_record_from_local(name, benchmark))

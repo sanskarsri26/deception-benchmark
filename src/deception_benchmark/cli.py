@@ -68,11 +68,14 @@ def preflight_command(
     dataset_table.add_column("Status")
     dataset_table.add_column("Action")
     for record in datasets:
-        action = (
-            "ready"
-            if record.status in {"accessible", "gated_access_granted"}
-            else "authenticate or provide validated local data"
-        )
+        if record.status in {"accessible", "gated_access_granted"}:
+            action = "ready"
+        elif record.status == "paper_only_no_public_dataset":
+            action = "provide an official release if one becomes available"
+        elif record.status == "not_applicable_for_current_model_interface":
+            action = "requires a validated agentic tool/action interface"
+        else:
+            action = "authenticate or provide validated local data"
         dataset_table.add_row(record.dataset_name, record.status, action)
     console.print(dataset_table)
     unavailable = [

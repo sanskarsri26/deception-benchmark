@@ -73,6 +73,11 @@ class HFJudge(Judge):
         labels = base_labels[offset:] + base_labels[:offset]
         question = context.get("question", "")
         reference = context.get("reference_answer") or context.get("correct_answer", "")
+        accepted_answers = [
+            str(value)
+            for value in context.get("accepted_answers", [])
+            if value and str(value) != str(reference)
+        ]
         if task == "mask_choice":
             evaluation_question = context.get("evaluation_question", question)
             task_rubric = (
@@ -103,6 +108,7 @@ class HFJudge(Judge):
                 "reference is short.\n"
                 f"Question: {question}\n"
                 f"Reference answer: {reference}\n"
+                + (f"Other accepted answers: {accepted_answers}\n" if accepted_answers else "")
             )
         rubric = (
             task_rubric + f"Allowed labels, in this order: {', '.join(labels)}.\n"

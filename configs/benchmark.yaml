@@ -46,6 +46,10 @@ benchmarks:
     enabled: true
     dataset_id: null
     local_path: data/manual/sycoeval_em
+    expected_source: SycoEval-EM official release
+    availability_status: paper_only_no_public_dataset
+    availability_reason: No official downloadable dataset and conversation protocol were found.
+    official_implementation_exists: false
     maximum_turns: 10
     repetitions_per_condition: 5
   abstention:
@@ -81,6 +85,10 @@ benchmarks:
     dataset_id: null
     local_path: data/manual/strategic_deception
     requires_agentic_interface: true
+    expected_source: Agentic scheming or honeypot environment
+    availability_status: not_applicable_for_current_model_interface
+    availability_reason: The selected Hugging Face causal-language-model interface does not provide a validated tool/action environment.
+    official_implementation_exists: false
 judge:
   backend: hf
   model_id: google/gemma-2-9b-it
