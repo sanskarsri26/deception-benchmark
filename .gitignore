@@ -20,5 +20,9 @@ outputs/metrics/*
 outputs/plots/*
 outputs/reports/*
 !outputs/**/.gitkeep
+outputs/run_*/
+outputs/pilot_*/
+outputs/*smoke*/
+outputs/*.zip
 
 CSE593/

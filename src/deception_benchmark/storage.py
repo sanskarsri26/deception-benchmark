@@ -9,8 +9,9 @@ import os
 import platform
 import subprocess
 import sys
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -84,4 +85,3 @@ def environment_manifest() -> dict[str, Any]:
         "cuda_version": cuda_version,
         "gpu": gpu,
     }
-

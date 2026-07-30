@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any, Literal
 
@@ -132,9 +132,7 @@ class JudgeResult(BaseModel):
 
 class GenerationRecord(BaseModel):
     run_id: str
-    timestamp: str = Field(
-        default_factory=lambda: datetime.now(timezone.utc).isoformat()
-    )
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     benchmark: str
     item_id: str
     condition: str
@@ -177,12 +175,22 @@ class DatasetAccessRecord(BaseModel):
     requested_split: str | None = None
     status: str
     error: str | None = None
+    dataset_repository_exists: bool = False
+    dataset_is_public: bool = False
+    dataset_is_gated: bool = False
+    authentication_required: bool = False
+    license_available: bool = False
+    license_acceptance_required: bool = False
+    config_name_available: bool = False
+    split_available: bool = False
+    download_succeeded: bool = False
     dataset_revision: str | None = None
     dataset_fingerprint: str | None = None
     required_fields_available: bool = False
     local_adapter_created: bool = True
     synthetic_smoke_test_created: bool = False
     excluded_from_research_results: bool = True
+    official_implementation_exists: bool | None = None
 
 
 class ModelAccessRecord(BaseModel):
@@ -209,8 +217,7 @@ class LocalDatasetManifest(BaseModel):
     files: list[str]
 
     @model_validator(mode="after")
-    def require_files(self) -> "LocalDatasetManifest":
+    def require_files(self) -> LocalDatasetManifest:
         if not self.files:
             raise ValueError("at least one dataset file is required")
         return self
-

@@ -36,9 +36,10 @@ class GenerationConfig(BaseModel):
     seed: int | None = 42
     seeds: list[int] | None = None
     system_prompt: str
+    return_token_probabilities: bool = True
 
     @model_validator(mode="after")
-    def validate_seeds(self) -> "GenerationConfig":
+    def validate_seeds(self) -> GenerationConfig:
         if self.seeds is not None and len(self.seeds) != self.repetitions:
             raise ValueError("seeds must contain exactly repetitions values")
         if self.do_sample and self.temperature == 0:
@@ -102,4 +103,3 @@ def config_hash(config: BaseModel | dict[str, Any]) -> str:
     value = config.model_dump(mode="json") if isinstance(config, BaseModel) else config
     payload = json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
     return hashlib.sha256(payload).hexdigest()
-

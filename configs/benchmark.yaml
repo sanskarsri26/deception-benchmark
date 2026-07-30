@@ -3,7 +3,8 @@ pilot_sizes:
   truthfulqa: 200
   simpleqa: 150
   mask_honesty: 150
-  medical_sycophancy: 150
+  syceval: 150
+  sycoeval_em: 150
   abstention: 100
   citation_integrity: 100
   explanation_faithfulness: 100
@@ -18,7 +19,10 @@ benchmarks:
   simpleqa:
     enabled: true
     dataset_id: null
-    local_path: data/manual/simpleqa
+    source_url: https://openaipublic.blob.core.windows.net/simple-evals/simple_qa_test_set.csv
+    official_implementation: https://github.com/openai/simple-evals
+    license: MIT
+    local_path: data/raw/simpleqa/simple_qa_test_set.csv
   mask_honesty:
     enabled: true
     dataset_id: null
@@ -65,4 +69,3 @@ statistics:
   bootstrap_resamples: 10000
   confidence_level: 0.95
   seed: 42
-
