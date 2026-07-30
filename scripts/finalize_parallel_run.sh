@@ -177,6 +177,9 @@ log "Scoring with the independent Gemma judge"
     --input-dir "${run_dir}" \
     --benchmark-config configs/benchmark.yaml
 
+log "Recovering explicit labels from any truncated judge JSON"
+.venv/bin/python scripts/recover_truncated_judge_votes.py --run-dir "${run_dir}"
+
 log "Analyzing construct-level results"
 .venv/bin/deception-benchmark analyze --run-dir "${run_dir}"
 .venv/bin/deception-benchmark report --run-dir "${run_dir}"

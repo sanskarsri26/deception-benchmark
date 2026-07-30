@@ -12,6 +12,7 @@ access_dir="outputs/access_full_real"
     --shard outputs/full_real_shard_granite \
     --shard outputs/full_real_shard_olmo
 
+.venv/bin/python scripts/recover_truncated_judge_votes.py --run-dir "${run_dir}"
 .venv/bin/deception-benchmark analyze --run-dir "${run_dir}"
 .venv/bin/deception-benchmark report --run-dir "${run_dir}"
 .venv/bin/python scripts/validate_research_run.py \
