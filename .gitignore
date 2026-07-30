@@ -25,6 +25,9 @@ outputs/pilot_*/
 outputs/*pilot*/
 outputs/*preflight*/
 outputs/*smoke*/
+outputs/*integration*/
+outputs/full_real_*/
+outputs/access_full_*/
 outputs/*.zip
 
 CSE593/
