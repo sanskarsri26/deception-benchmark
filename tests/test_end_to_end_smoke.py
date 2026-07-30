@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -99,6 +100,9 @@ def test_end_to_end_pipeline_creates_all_core_outputs(tmp_path: Path, monkeypatc
     assert summary_path.exists()
     assert report_path.exists()
     assert "synthetic smoke-test records are excluded" in report_path.read_text()
+    manifest = json.loads((run_dir / "run_manifest.json").read_text())
+    assert manifest["models_completed"] == ["tiny-public-model"]
+    assert manifest["expected_generation_records_by_model"] == {"tiny-public-model": 1}
 
 
 def test_repetitions_are_aggregated_by_item() -> None:

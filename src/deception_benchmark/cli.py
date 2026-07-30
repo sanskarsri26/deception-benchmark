@@ -195,6 +195,7 @@ def score_command(
             independent_judge = HFJudge(
                 scoring_config.judge.model_id,
                 max_retries=scoring_config.judge.max_json_retries,
+                temperature=scoring_config.judge.temperature,
             )
         else:
             console.print(

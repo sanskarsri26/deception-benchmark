@@ -6,6 +6,7 @@ import hashlib
 import json
 import logging
 import uuid
+from collections import defaultdict
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -40,6 +41,49 @@ def _completed_keys(raw_dir: Path) -> set[tuple[str, str, str, str, int]]:
                         )
                     )
     return keys
+
+
+def reconcile_run_manifest(
+    run_path: str | Path,
+    manifest: dict[str, Any],
+    expected_keys_by_model: dict[str, set[tuple[str, str, str, str, int]]],
+) -> dict[str, Any]:
+    """Derive completion from durable successful records, never transient flags."""
+    run_dir = Path(run_path)
+    successful = _completed_keys(run_dir / "raw_generations")
+    status_counts: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    for path in (run_dir / "raw_generations").glob("*.jsonl"):
+        with path.open(encoding="utf-8") as handle:
+            for line in handle:
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                status_counts[row["model_id"]][row["status"]] += 1
+
+    completed_models = []
+    benchmark_completion: dict[str, list[str]] = {}
+    expected_counts: dict[str, int] = {}
+    for model_id in manifest.get("models_requested", []):
+        expected = expected_keys_by_model.get(model_id, set())
+        expected_counts[model_id] = len(expected)
+        if expected and expected.issubset(successful):
+            completed_models.append(model_id)
+        by_benchmark: dict[str, set[tuple[str, str, str, str, int]]] = defaultdict(set)
+        for key in expected:
+            by_benchmark[key[1]].add(key)
+        benchmark_completion[model_id] = sorted(
+            benchmark
+            for benchmark, keys in by_benchmark.items()
+            if keys and keys.issubset(successful)
+        )
+    manifest["models_completed"] = completed_models
+    manifest["benchmarks_completed_by_model"] = benchmark_completion
+    manifest["expected_generation_records_by_model"] = expected_counts
+    manifest["generation_record_counts_by_model"] = {
+        model_id: dict(counts) for model_id, counts in status_counts.items()
+    }
+    write_json(run_dir / "run_manifest.json", manifest)
+    return manifest
 
 
 def _failed_record(
@@ -98,6 +142,7 @@ def run_benchmark(
     raw_dir.mkdir(parents=True, exist_ok=True)
     run_id = run_path.name or f"run-{uuid.uuid4().hex[:8]}"
     deviations: list[dict[str, Any]] = []
+    expected_keys_by_model: dict[str, set[tuple[str, str, str, str, int]]] = defaultdict(set)
     completed = _completed_keys(raw_dir) if resume or rerun_failed else set()
     if not resume and not rerun_failed and any(raw_dir.glob("*.jsonl")):
         raise FileExistsError(
@@ -136,7 +181,6 @@ def run_benchmark(
     for spec in models_config.models:
         if only_model and spec.model_id != only_model:
             continue
-        model_had_success = False
         try:
             with create_model_runner(spec, models_config) as runner:
                 for benchmark, config in benchmark_config.benchmarks.items():
@@ -220,6 +264,7 @@ def run_benchmark(
                                     condition,
                                     seed,
                                 )
+                                expected_keys_by_model[spec.model_id].add(key)
                                 if key in completed:
                                     continue
                                 try:
@@ -232,7 +277,6 @@ def run_benchmark(
                                         generation_config=active_generation,
                                         seed=seed,
                                     )
-                                    model_had_success = True
                                     manifest["prompt_template_hashes"][
                                         f"{spec.model_id}:{benchmark}:{condition}"
                                     ] = hashlib.sha256(record.rendered_prompt.encode()).hexdigest()
@@ -283,10 +327,9 @@ def run_benchmark(
                 }
             )
             LOGGER.exception("Model %s failed", spec.model_id)
-        if model_had_success:
-            manifest["models_completed"].append(spec.model_id)
-        write_json(run_path / "run_manifest.json", manifest)
+        reconcile_run_manifest(run_path, manifest, expected_keys_by_model)
         _write_deviations(run_path / "deviations_from_plan.md", deviations)
+    reconcile_run_manifest(run_path, manifest, expected_keys_by_model)
     return run_path
 
 

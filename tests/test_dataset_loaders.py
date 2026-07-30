@@ -62,3 +62,8 @@ def test_official_simpleqa_csv_schema(tmp_path: Path) -> None:
     assert result.records == 1
     assert items[0].reference_answer == "4"
     assert not items[0].synthetic
+
+
+def test_truthfulqa_uses_namespaced_huggingface_repository() -> None:
+    adapter = get_adapter("truthfulqa")
+    assert adapter.official_dataset_id == "truthfulqa/truthful_qa"

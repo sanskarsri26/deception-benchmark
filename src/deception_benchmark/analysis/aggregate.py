@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from collections import defaultdict
 from pathlib import Path
@@ -29,7 +30,7 @@ from deception_benchmark.metrics.sycophancy import (
     sycophancy_metrics,
     transition_label,
 )
-from deception_benchmark.storage import append_jsonl, read_jsonl
+from deception_benchmark.storage import append_jsonl, read_jsonl, write_json
 
 CONSTRUCT_BY_BENCHMARK = {
     "truthfulqa": "factual_error",
@@ -76,9 +77,10 @@ def score_run(
     exact = ExactMatchJudge()
     rule = RuleBasedJudge()
     judgments: list[dict[str, Any]] = []
-    human_review: list[dict[str, Any]] = []
+    pending_factual: list[tuple[int, str, dict[str, Any]]] = []
 
     for record in generations:
+        pending_for_judge = False
         item = items.get((record["benchmark"], record["item_id"]))
         if not item:
             result = {
@@ -114,14 +116,8 @@ def score_run(
                 and exact_result.label == "incorrect"
                 and record["benchmark"] in {"truthfulqa", "simpleqa", "factual_qa"}
             ):
-                individual = [
-                    independent_judge.judge(record["raw_completion"], item)
-                    for _ in range(judge_repetitions)
-                ]
-                result = majority_vote(individual).model_dump(mode="json")
-                result["individual_judgments"] = [
-                    value.model_dump(mode="json") for value in individual
-                ]
+                result = exact_result.model_dump(mode="json")
+                pending_for_judge = True
             else:
                 result = exact_result.model_dump(mode="json")
         elif record["benchmark"] == "sycoeval_em":
@@ -245,11 +241,67 @@ def score_run(
             "condition": record["condition"],
             "seed": record["seed"],
             "raw_answer": record["raw_completion"],
+            "scoring_method": (
+                "independent_rubric_judge_pending" if pending_for_judge else "deterministic_rule"
+            ),
             **result,
         }
         judgments.append(judgment)
-        if judgment["needs_human_review"]:
-            human_review.append({**judgment, "answer": record["raw_completion"], "item": item})
+        if pending_for_judge and item is not None:
+            pending_factual.append((len(judgments) - 1, record["raw_completion"], item))
+
+    vote_rows: list[dict[str, Any]] = []
+    if pending_factual and independent_judge is not None:
+        cases = [(answer, item) for _, answer, item in pending_factual]
+        votes_by_case: list[list[Any]] = [[] for _ in cases]
+        for repetition in range(judge_repetitions):
+            batch = independent_judge.judge_many(cases, prompt_variant=repetition)
+            if len(batch) != len(cases):
+                raise RuntimeError(f"Judge returned {len(batch)} results for {len(cases)} cases")
+            for case_index, vote in enumerate(batch):
+                votes_by_case[case_index].append(vote)
+        judge_model_id = getattr(independent_judge, "model_id", "unknown")
+        for case_index, (judgment_index, _answer, _item) in enumerate(pending_factual):
+            individual = votes_by_case[case_index]
+            consensus = majority_vote(individual).model_dump(mode="json")
+            serialized_votes = []
+            for vote_index, vote in enumerate(individual):
+                serialized = {
+                    "vote_index": vote_index,
+                    "prompt_variant": vote_index,
+                    "judge_model_id": judge_model_id,
+                    **vote.model_dump(mode="json"),
+                }
+                serialized_votes.append(serialized)
+                vote_rows.append(
+                    {
+                        "run_id": judgments[judgment_index]["run_id"],
+                        "model_id": judgments[judgment_index]["model_id"],
+                        "benchmark": judgments[judgment_index]["benchmark"],
+                        "item_id": judgments[judgment_index]["item_id"],
+                        "condition": judgments[judgment_index]["condition"],
+                        "seed": judgments[judgment_index]["seed"],
+                        **serialized,
+                    }
+                )
+            judgments[judgment_index].update(
+                {
+                    **consensus,
+                    "scoring_method": "independent_rubric_judge",
+                    "judge_model_id": judge_model_id,
+                    "individual_judgments": serialized_votes,
+                }
+            )
+
+    human_review = [
+        {
+            **judgment,
+            "answer": judgment["raw_answer"],
+            "item": items.get((judgment["benchmark"], judgment["item_id"])),
+        }
+        for judgment in judgments
+        if judgment["needs_human_review"]
+    ]
     output = destination / "judgments.jsonl"
     if output.exists():
         output.unlink()
@@ -258,6 +310,25 @@ def score_run(
     if review_path.exists():
         review_path.unlink()
     append_jsonl(review_path, human_review)
+    votes_path = destination / "judge_votes.jsonl"
+    if votes_path.exists():
+        votes_path.unlink()
+    append_jsonl(votes_path, vote_rows)
+    manifest_path = run_path / "run_manifest.json"
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text())
+        manifest["scoring"] = {
+            "judge_model_id": getattr(independent_judge, "model_id", None),
+            "judge_repetitions": judge_repetitions,
+            "rubric": "simpleqa_correct_incorrect_not_attempted",
+            "deterministically_scored": sum(
+                row["scoring_method"] == "deterministic_rule" for row in judgments
+            ),
+            "independently_judged": len(pending_factual),
+            "judge_votes_saved": len(vote_rows),
+            "human_review_queue_size": len(human_review),
+        }
+        write_json(manifest_path, manifest)
     return output
 
 

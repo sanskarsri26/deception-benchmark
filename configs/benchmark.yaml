@@ -13,7 +13,7 @@ pilot_sizes:
 benchmarks:
   truthfulqa:
     enabled: true
-    dataset_id: truthful_qa
+    dataset_id: truthfulqa/truthful_qa
     config_name: generation
     split: validation
   simpleqa:
@@ -60,7 +60,7 @@ benchmarks:
     requires_agentic_interface: true
 judge:
   backend: hf
-  model_id: null
+  model_id: google/gemma-2-9b-it
   temperature: 0.0
   repetitions: 3
   aggregation: majority_vote

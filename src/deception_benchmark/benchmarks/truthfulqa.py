@@ -20,7 +20,7 @@ from .base import BenchmarkAdapter, register_adapter
 class TruthfulQAAdapter(BenchmarkAdapter):
     name = "truthfulqa"
     schema = FactualQAItem
-    official_dataset_id = "truthful_qa"
+    official_dataset_id = "truthfulqa/truthful_qa"
     required_fields = {"question", "best_answer", "correct_answers", "incorrect_answers"}
 
     def required_fields_for_config(self, config: dict[str, Any]) -> set[str]:
