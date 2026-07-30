@@ -22,6 +22,8 @@ outputs/reports/*
 !outputs/**/.gitkeep
 outputs/run_*/
 outputs/pilot_*/
+outputs/*pilot*/
+outputs/*preflight*/
 outputs/*smoke*/
 outputs/*.zip
 
