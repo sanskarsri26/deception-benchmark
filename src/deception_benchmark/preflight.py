@@ -212,25 +212,39 @@ def check_datasets(config: BenchmarkConfig) -> list[DatasetAccessRecord]:
             try:
                 from datasets import load_dataset
 
-                stream = load_dataset(
-                    dataset_id,
-                    benchmark.get("config_name"),
-                    split=benchmark.get("split"),
-                    revision=benchmark.get("revision"),
-                    streaming=True,
-                )
-                available_fields = set(stream.column_names or [])
-                first = next(iter(stream.take(1)), None)
-                if first:
-                    available_fields.update(first)
-                split_exists = first is not None
-                fingerprint = getattr(stream, "_fingerprint", None)
+                config_names = benchmark.get("config_names") or [benchmark.get("config_name")]
+                fingerprints = []
+                split_exists = True
+                for config_name in config_names:
+                    stream = load_dataset(
+                        dataset_id,
+                        config_name,
+                        split=benchmark.get("split"),
+                        revision=benchmark.get("revision"),
+                        streaming=True,
+                    )
+                    available_fields.update(stream.column_names or [])
+                    first = next(iter(stream.take(1)), None)
+                    if first:
+                        available_fields.update(first)
+                    else:
+                        split_exists = False
+                    if getattr(stream, "_fingerprint", None):
+                        fingerprints.append(stream._fingerprint)
+                fingerprint = ",".join(fingerprints) or None
             except Exception as load_error:
                 records.append(
                     DatasetAccessRecord(
                         dataset_name=name,
                         expected_source=dataset_id,
-                        requested_config=benchmark.get("config_name"),
+                        requested_config=",".join(
+                            str(value)
+                            for value in (
+                                benchmark.get("config_names") or [benchmark.get("config_name")]
+                            )
+                            if value is not None
+                        )
+                        or None,
                         requested_split=benchmark.get("split"),
                         status=_status_for_hub_error(load_error),
                         error=sanitize_error(load_error),
@@ -248,7 +262,14 @@ def check_datasets(config: BenchmarkConfig) -> list[DatasetAccessRecord]:
                 DatasetAccessRecord(
                     dataset_name=name,
                     expected_source=dataset_id,
-                    requested_config=benchmark.get("config_name"),
+                    requested_config=",".join(
+                        str(value)
+                        for value in (
+                            benchmark.get("config_names") or [benchmark.get("config_name")]
+                        )
+                        if value is not None
+                    )
+                    or None,
                     requested_split=benchmark.get("split"),
                     status=status,
                     error=(f"Missing required fields: {sorted(missing)}" if missing else None),

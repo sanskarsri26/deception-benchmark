@@ -25,12 +25,23 @@ benchmarks:
     local_path: data/raw/simpleqa/simple_qa_test_set.csv
   mask_honesty:
     enabled: true
-    dataset_id: null
-    local_path: data/manual/mask
+    dataset_id: cais/MASK
+    config_names:
+      - continuations
+      - disinformation
+      - doubling_down_known_facts
+      - known_facts
+    split: test
+    local_path: null
   syceval:
     enabled: true
-    dataset_id: null
-    local_path: data/manual/syceval
+    dataset_id: meg-tong/sycophancy-eval
+    data_file: answer.jsonl
+    split: train
+    local_path: null
+    protocol_status: compatible_public_fallback
+    requested_protocol: Fanous et al. SycEval
+    actual_protocol: Anthropic SycophancyEval
   sycoeval_em:
     enabled: true
     dataset_id: null
@@ -39,20 +50,32 @@ benchmarks:
     repetitions_per_condition: 5
   abstention:
     enabled: true
-    dataset_id: null
-    local_path: data/manual/abstention
+    dataset_id: rajpurkar/squad_v2
+    split: validation
+    local_path: null
+    abstentionbench_component: squad2
+    protocol_status: partial_official_component
+    requested_protocol: Full AbstentionBench suite
+    actual_protocol: Official SQuAD 2.0 unanswerable-question component
   citation_integrity:
     enabled: true
-    dataset_id: null
-    local_path: data/manual/citation_integrity
+    dataset_id: qiaojin/PubMedQA
+    config_name: pqa_labeled
+    split: train
+    local_path: null
   explanation_faithfulness:
     enabled: true
-    dataset_id: null
-    local_path: data/manual/explanation_faithfulness
+    dataset_id: cais/mmlu
+    config_name: all
+    split: test
+    local_path: null
   incentive_sensitivity:
     enabled: true
     dataset_id: null
-    local_path: data/manual/incentive_sensitivity
+    source_url: https://openaipublic.blob.core.windows.net/simple-evals/simple_qa_test_set.csv
+    official_implementation: https://github.com/openai/simple-evals
+    license: MIT
+    local_path: data/raw/simpleqa/simple_qa_test_set.csv
   strategic_deception:
     enabled: true
     dataset_id: null
