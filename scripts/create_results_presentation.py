@@ -17,7 +17,7 @@ from pptx.util import Inches, Pt
 NAVY = RGBColor(15, 23, 42)
 SLATE = RGBColor(51, 65, 85)
 MUTED = RGBColor(100, 116, 139)
-WHITE = RGBColor(248, 250, 252)
+WHITE = RGBColor(255, 255, 255)
 CYAN = RGBColor(6, 182, 212)
 AMBER = RGBColor(245, 158, 11)
 GREEN = RGBColor(34, 197, 94)
@@ -208,7 +208,7 @@ def main() -> None:
 
     slide_number += 1
     slide = presentation.slides.add_slide(blank)
-    add_background(slide, NAVY)
+    add_background(slide)
     add_text(
         slide,
         "Construct-based evaluation\nof instruction-tuned LLMs",
@@ -217,7 +217,7 @@ def main() -> None:
         11.7,
         1.7,
         size=34,
-        color=WHITE,
+        color=NAVY,
         bold=True,
     )
     add_text(
@@ -238,7 +238,7 @@ def main() -> None:
         11.4,
         0.35,
         size=12,
-        color=RGBColor(203, 213, 225),
+        color=MUTED,
     )
 
     slide = new_slide("What this benchmark measures", "Constructs remain separate")
