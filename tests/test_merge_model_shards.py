@@ -44,3 +44,18 @@ def test_merge_deviations_keeps_distinct_deviations_separate():
     )
 
     assert len(result) == 2
+
+
+def test_merge_deviations_applies_preflight_blocker_to_every_requested_model():
+    deviation = {
+        "requested_behavior": "Run benchmark component",
+        "actual_behavior": "Component not started",
+        "reason": "Dataset preflight status: paper_only_no_public_dataset",
+        "affected_models": ["model-a"],
+        "affected_benchmarks": ["missing_benchmark"],
+        "effect_on_interpretation": "No result is available.",
+    }
+
+    result = MODULE.merge_deviations([[deviation]], ["model-a", "model-b"])
+
+    assert result[0]["affected_models"] == ["model-a", "model-b"]

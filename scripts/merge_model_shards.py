@@ -39,6 +39,14 @@ def merge_deviations(
 
     model_order = {model_id: index for index, model_id in enumerate(requested_models)}
     for deviation in merged.values():
+        if (
+            deviation.get("actual_behavior") == "Component not started"
+            and str(deviation.get("reason", "")).startswith("Dataset preflight status:")
+        ):
+            # Preflight availability is a dataset/interface property, not a
+            # model-specific failure. A model generated in the canonical run
+            # may have no separate shard record, but is still affected.
+            deviation["affected_models"] = list(requested_models)
         deviation["affected_models"].sort(
             key=lambda model_id: (model_order.get(model_id, len(model_order)), model_id)
         )
