@@ -28,6 +28,7 @@ outputs/*smoke*/
 outputs/*integration*/
 outputs/full_real_*/
 outputs/access_full_*/
+outputs/slurm_logs/
 outputs/*.zip
 
 CSE593/
