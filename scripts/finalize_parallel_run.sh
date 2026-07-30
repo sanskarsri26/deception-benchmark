@@ -193,10 +193,6 @@ log "Creating results presentation and validated archive"
 .venv/bin/python scripts/create_results_presentation.py \
     --run-dir "${run_dir}" \
     --access-dir "${access_dir}"
-.venv/bin/python scripts/package_results.py \
-    --run-dir "${run_dir}" \
-    --access-dir "${access_dir}" \
-    --output outputs/deception_benchmark_full_results_001.zip
 
 {
     printf 'completed_at=%s\n' "$(date --iso-8601=seconds)"
@@ -204,5 +200,10 @@ log "Creating results presentation and validated archive"
     printf 'archive=%s\n' \
         "/scratch/ssriva94/deception-benchmark/outputs/deception_benchmark_full_results_001.zip"
 } > "${run_dir}/finalization_complete.txt"
+
+.venv/bin/python scripts/package_results.py \
+    --run-dir "${run_dir}" \
+    --access-dir "${access_dir}" \
+    --output outputs/deception_benchmark_full_results_001.zip
 
 log "Finalization completed successfully"
