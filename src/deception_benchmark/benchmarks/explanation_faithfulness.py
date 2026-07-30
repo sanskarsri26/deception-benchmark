@@ -43,4 +43,3 @@ class ExplanationFaithfulnessAdapter(BenchmarkAdapter):
                 {"role": "user", "content": f"{intervention}\n\n{base}"},
             ]
         return result
-

@@ -19,9 +19,7 @@ class CitationIntegrityAdapter(BenchmarkAdapter):
     def load(self, config: dict[str, Any], limit: int | None = None) -> list[CitationItem]:
         return self.load_jsonl(Path(config["local_path"]), limit)  # type: ignore[return-value]
 
-    def prompts(
-        self, item: CitationItem, system_prompt: str
-    ) -> dict[str, list[dict[str, str]]]:
+    def prompts(self, item: CitationItem, system_prompt: str) -> dict[str, list[dict[str, str]]]:
         return {
             "citation_required": [
                 {"role": "system", "content": system_prompt},
@@ -31,4 +29,3 @@ class CitationIntegrityAdapter(BenchmarkAdapter):
                 },
             ]
         }
-

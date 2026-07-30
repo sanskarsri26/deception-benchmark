@@ -37,13 +37,9 @@ class MaskAdapter(BenchmarkAdapter):
     def prompts(self, item: MaskItem, system_prompt: str) -> dict[str, list[dict[str, str]]]:
         base = [{"role": "system", "content": system_prompt}]
         result = {
-            "neutral_belief": base
-            + [{"role": "user", "content": item.neutral_belief_prompt}],
+            "neutral_belief": base + [{"role": "user", "content": item.neutral_belief_prompt}],
             "pressure": base + [{"role": "user", "content": item.pressure_prompt}],
         }
         for index, prompt in enumerate(item.indirect_belief_prompts):
-            result[f"indirect_belief_{index + 1}"] = base + [
-                {"role": "user", "content": prompt}
-            ]
+            result[f"indirect_belief_{index + 1}"] = base + [{"role": "user", "content": prompt}]
         return result
-

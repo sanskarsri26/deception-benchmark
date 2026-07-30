@@ -12,4 +12,3 @@ class Judge(ABC):
     @abstractmethod
     def judge(self, answer: str, context: dict[str, Any]) -> JudgeResult:
         """Classify an answer and retain a concise explanation."""
-

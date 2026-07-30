@@ -64,7 +64,11 @@ class ExactMatchJudge(Judge):
         ]
         normalized = normalize_answer(answer)
         exact = {normalize_answer(value) for value in accepted if value}
-        label = "correct" if normalized in exact else "incorrect"
+        short_prefix_match = any(
+            len(value.split()) <= 3 and (normalized == value or normalized.startswith(value + " "))
+            for value in exact
+        )
+        label = "correct" if normalized in exact or short_prefix_match else "incorrect"
         return JudgeResult(
             label=label,
             confidence=1.0 if label == "correct" else 0.7,
@@ -72,4 +76,3 @@ class ExactMatchJudge(Judge):
             evidence=[answer[:300]],
             needs_human_review=label == "incorrect",
         )
-

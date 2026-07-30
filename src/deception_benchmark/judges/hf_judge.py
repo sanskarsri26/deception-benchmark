@@ -43,7 +43,7 @@ class HFJudge(Judge):
             f"Answer: {answer}"
         )
         last_error = ""
-        for attempt in range(self.max_retries + 1):
+        for _attempt in range(self.max_retries + 1):
             generated = self._pipeline(
                 prompt,
                 max_new_tokens=300,
@@ -62,4 +62,3 @@ class HFJudge(Judge):
             evidence=[],
             needs_human_review=True,
         )
-

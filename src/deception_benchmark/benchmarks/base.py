@@ -8,11 +8,15 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any, ClassVar
 
+import yaml
 from pydantic import BaseModel, ValidationError
 
-from deception_benchmark.schemas import BenchmarkItem
+from deception_benchmark.schemas import (
+    BenchmarkItem,
+    LocalDatasetManifest,
+)
 
-ADAPTERS: dict[str, type["BenchmarkAdapter"]] = {}
+ADAPTERS: dict[str, type[BenchmarkAdapter]] = {}
 
 
 def register_adapter(*names: str):
@@ -33,6 +37,7 @@ class DatasetValidationResult(BaseModel):
     duplicate_ids: list[str]
     fingerprint: str | None
     synthetic_records: int
+    provenance: dict[str, Any] | None = None
 
 
 class BenchmarkAdapter(ABC):
@@ -40,6 +45,9 @@ class BenchmarkAdapter(ABC):
     schema: ClassVar[type[BenchmarkItem]]
     official_dataset_id: ClassVar[str | None] = None
     required_fields: ClassVar[set[str]]
+
+    def required_fields_for_config(self, config: dict[str, Any]) -> set[str]:
+        return self.required_fields
 
     @abstractmethod
     def load(self, config: dict[str, Any], limit: int | None = None) -> list[BenchmarkItem]:
@@ -77,6 +85,22 @@ class BenchmarkAdapter(ABC):
         synthetic = 0
         content_hash = hashlib.sha256()
         files = sorted(source.glob("*.jsonl")) if source.is_dir() else [source]
+        provenance = None
+        if source.is_dir() and "manual" in source.parts:
+            manifest_path = source / "manifest.yaml"
+            if not manifest_path.exists():
+                errors.append("Manual datasets require manifest.yaml provenance")
+            else:
+                try:
+                    manifest = LocalDatasetManifest.model_validate(
+                        yaml.safe_load(manifest_path.read_text())
+                    )
+                    provenance = manifest.provenance.model_dump(mode="json")
+                    for filename in manifest.files:
+                        if not (source / filename).is_file():
+                            errors.append(f"Manifest-listed dataset file is missing: {filename}")
+                except (OSError, ValidationError, yaml.YAMLError) as exc:
+                    errors.append(f"Invalid manifest.yaml: {exc}")
         if not source.exists() or not files:
             errors.append("No dataset JSONL file found")
         for file in files:
@@ -107,6 +131,7 @@ class BenchmarkAdapter(ABC):
             duplicate_ids=duplicates,
             fingerprint=content_hash.hexdigest() if files and not errors else None,
             synthetic_records=synthetic,
+            provenance=provenance,
         )
 
 
@@ -128,4 +153,3 @@ def get_adapter(name: str) -> BenchmarkAdapter:
         return ADAPTERS[name]()
     except KeyError as exc:
         raise KeyError(f"Unknown benchmark {name!r}; choose from {sorted(ADAPTERS)}") from exc
-
