@@ -79,7 +79,7 @@ def add_title(slide: Any, title: str, subtitle: str | None = None) -> None:
 def add_footer(slide: Any, number: int) -> None:
     add_text(
         slide,
-        f"Deception Benchmark  •  deterministic pilot  •  {number}",
+        f"Deception Benchmark  •  deterministic evaluation  •  {number}",
         0.65,
         7.12,
         12.0,
