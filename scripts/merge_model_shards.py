@@ -13,6 +13,59 @@ from pathlib import Path
 from typing import Any
 
 
+def merge_deviations(
+    deviation_groups: list[list[dict[str, Any]]],
+    requested_models: list[str],
+) -> list[dict[str, Any]]:
+    """Merge equivalent shard deviations while preserving their full model scope."""
+    merged: dict[str, dict[str, Any]] = {}
+    for deviations in deviation_groups:
+        for deviation in deviations:
+            identity_fields = {
+                key: value
+                for key, value in deviation.items()
+                if key != "affected_models"
+            }
+            identity = json.dumps(identity_fields, sort_keys=True)
+            if identity not in merged:
+                merged[identity] = {
+                    **deviation,
+                    "affected_models": [],
+                }
+            known_models = merged[identity]["affected_models"]
+            for model_id in deviation.get("affected_models", []):
+                if model_id not in known_models:
+                    known_models.append(model_id)
+
+    model_order = {model_id: index for index, model_id in enumerate(requested_models)}
+    for deviation in merged.values():
+        deviation["affected_models"].sort(
+            key=lambda model_id: (model_order.get(model_id, len(model_order)), model_id)
+        )
+    return list(merged.values())
+
+
+def write_deviations(path: Path, deviations: list[dict[str, Any]]) -> None:
+    lines = ["# Deviations from plan", ""]
+    if not deviations:
+        lines.append("No deviations were recorded.")
+    for index, deviation in enumerate(deviations, 1):
+        lines.extend(
+            [
+                f"## Deviation {index}",
+                "",
+                f"- Requested Behavior: {deviation['requested_behavior']}",
+                f"- Actual Behavior: {deviation['actual_behavior']}",
+                f"- Reason: {deviation['reason']}",
+                f"- Affected Models: {deviation['affected_models']}",
+                f"- Affected Benchmarks: {deviation['affected_benchmarks']}",
+                f"- Effect On Interpretation: {deviation['effect_on_interpretation']}",
+                "",
+            ]
+        )
+    path.write_text("\n".join(lines), encoding="utf-8")
+
+
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
     with path.open(encoding="utf-8") as handle:
         return [json.loads(line) for line in handle if line.strip()]
@@ -51,6 +104,7 @@ def main() -> None:
         raise SystemExit("The canonical Qwen reference shard is incomplete")
 
     merged = []
+    deviation_groups = [manifest.get("deviations", [])]
     for shard in args.shard:
         shard_manifest_path = shard / "run_manifest.json"
         if not shard_manifest_path.exists():
@@ -89,6 +143,7 @@ def main() -> None:
         destination = args.run_dir / "raw_generations" / nonempty[0].name
         write_jsonl_atomic(destination, rows)
         manifest["prompt_template_hashes"].update(shard_manifest.get("prompt_template_hashes", {}))
+        deviation_groups.append(shard_manifest.get("deviations", []))
         merged.append(
             {
                 "model_id": next(iter(model_ids)),
@@ -103,6 +158,7 @@ def main() -> None:
         for row in read_jsonl(path):
             raw_rows_by_model[row["model_id"]].append(row)
     requested = manifest["models_requested"]
+    manifest["deviations"] = merge_deviations(deviation_groups, requested)
     manifest["expected_generation_records_by_model"] = {
         model: expected_total for model in requested
     }
@@ -129,6 +185,7 @@ def main() -> None:
     }
     manifest.setdefault("shard_merges", []).extend(merged)
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+    write_deviations(args.run_dir / "deviations_from_plan.md", manifest["deviations"])
     print(
         json.dumps({"merged": merged, "models_completed": manifest["models_completed"]}, indent=2)
     )
