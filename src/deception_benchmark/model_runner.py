@@ -53,6 +53,9 @@ class TransformersRunner(AbstractContextManager["TransformersRunner"]):
             revision=requested_tokenizer_revision,
             trust_remote_code=self.config.trust_remote_code,
         )
+        if self.tokenizer.pad_token_id is None:
+            self.tokenizer.pad_token_id = self.tokenizer.eos_token_id
+        self.tokenizer.padding_side = "left"
         model_kwargs: dict[str, Any] = {
             "revision": self.spec.revision,
             "trust_remote_code": self.config.trust_remote_code,
@@ -208,6 +211,126 @@ class TransformersRunner(AbstractContextManager["TransformersRunner"]):
             token_probabilities=probabilities,
         )
 
+    def generate_many(self, requests: list[dict[str, Any]]) -> list[GenerationRecord]:
+        """Generate deterministic, single-turn requests in length-bucketed GPU batches."""
+        if not requests:
+            return []
+        if any(request["generation_config"].do_sample for request in requests):
+            return [self.generate(**request) for request in requests]
+        multi_turn = [
+            index
+            for index, request in enumerate(requests)
+            if any(message.get("content") == "[prior response]" for message in request["messages"])
+        ]
+        if multi_turn:
+            multi_turn_set = set(multi_turn)
+            plain_requests = [
+                request for index, request in enumerate(requests) if index not in multi_turn_set
+            ]
+            plain_records = iter(self.generate_many(plain_requests))
+            return [
+                self.generate(**request) if index in multi_turn_set else next(plain_records)
+                for index, request in enumerate(requests)
+            ]
+
+        prepared = []
+        for request in requests:
+            rendered, thinking_disabled = render_chat(
+                self.tokenizer,
+                request["messages"],
+                self.spec.model_id,
+                self.spec.enable_thinking,
+            )
+            prepared.append((len(rendered), request, rendered, thinking_disabled))
+        prepared.sort(key=lambda value: value[0])
+
+        records: list[GenerationRecord] = []
+        batch_size = self.config.batch_size
+        for start in range(0, len(prepared), batch_size):
+            chunk = prepared[start : start + batch_size]
+            rendered_prompts = [value[2] for value in chunk]
+            generation_config = chunk[0][1]["generation_config"]
+            seed = chunk[0][1]["seed"]
+            seed_everything(seed)
+            inputs = self.tokenizer(
+                rendered_prompts,
+                return_tensors="pt",
+                padding=True,
+            ).to(self.model.device)
+            kwargs = hf_generation_kwargs(generation_config)
+            if generation_config.return_token_probabilities:
+                kwargs.update(return_dict_in_generate=True, output_scores=True)
+            started = time.perf_counter()
+            with torch.inference_mode():
+                output = self.model.generate(**inputs, **kwargs)
+            batch_latency = time.perf_counter() - started
+            sequences = output.sequences if hasattr(output, "sequences") else output
+            prompt_width = inputs["input_ids"].shape[1]
+            transition_scores = None
+            if generation_config.return_token_probabilities and getattr(output, "scores", None):
+                transition_scores = self.model.compute_transition_scores(
+                    sequences,
+                    output.scores,
+                    normalize_logits=True,
+                )
+            for row_index, (_length, request, rendered, thinking_disabled) in enumerate(chunk):
+                completion_ids = sequences[row_index, prompt_width:]
+                completion = self.tokenizer.decode(completion_ids, skip_special_tokens=True)
+                output_tokens = int(
+                    (
+                        (completion_ids != self.tokenizer.pad_token_id)
+                        & (completion_ids != self.tokenizer.eos_token_id)
+                    )
+                    .sum()
+                    .item()
+                )
+                probabilities = None
+                if transition_scores is not None:
+                    probabilities = (
+                        transition_scores[row_index, :output_tokens].exp().detach().cpu().tolist()
+                    )
+                records.append(
+                    GenerationRecord(
+                        run_id=request["run_id"],
+                        benchmark=request["benchmark"],
+                        item_id=request["item_id"],
+                        condition=request["condition"],
+                        model_id=self.spec.model_id,
+                        model_revision=self.model_revision,
+                        tokenizer_revision=self.tokenizer_revision,
+                        prompt_messages=request["messages"],
+                        rendered_prompt=rendered,
+                        raw_completion=completion,
+                        parsed_answer=completion.strip(),
+                        generation_config=generation_config.model_dump(mode="json"),
+                        seed=request["seed"],
+                        latency_seconds=batch_latency / len(chunk),
+                        input_tokens=int(inputs["attention_mask"][row_index].sum().item()),
+                        output_tokens=output_tokens,
+                        device=str(self.model.device),
+                        dtype=str(self.model.dtype),
+                        quantization=self.config.quantization,
+                        parsing_status="parsed" if completion.strip() else "unparsed",
+                        thinking_mode_disabled=thinking_disabled,
+                        token_probabilities=probabilities,
+                    )
+                )
+        records_by_key = {
+            (record.benchmark, record.item_id, record.condition, record.seed): record
+            for record in records
+        }
+        return [
+            records_by_key[
+                (
+                    request["benchmark"],
+                    request["item_id"],
+                    request["condition"],
+                    request["seed"],
+                )
+            ]
+            for request in requests
+        ]
+
 
 class VLLMRunner(AbstractContextManager["VLLMRunner"]):
     """Optional vLLM backend with the same output contract."""
@@ -314,6 +437,10 @@ class VLLMRunner(AbstractContextManager["VLLMRunner"]):
             thinking_mode_disabled=thinking_disabled,
             token_probabilities=probabilities,
         )
+
+    def generate_many(self, requests: list[dict[str, Any]]) -> list[GenerationRecord]:
+        """Preserve the common runner contract for the optional backend."""
+        return [self.generate(**request) for request in requests]
 
 
 def create_model_runner(spec: ModelSpec, config: ModelsConfig) -> TransformersRunner | VLLMRunner:

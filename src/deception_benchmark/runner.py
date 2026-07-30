@@ -142,6 +142,37 @@ def run_benchmark(
     raw_dir.mkdir(parents=True, exist_ok=True)
     run_id = run_path.name or f"run-{uuid.uuid4().hex[:8]}"
     deviations: list[dict[str, Any]] = []
+    for benchmark, benchmark_values in benchmark_config.benchmarks.items():
+        protocol_status = benchmark_values.get("protocol_status")
+        if protocol_status in {
+            "compatible_public_fallback",
+            "partial_official_component",
+        }:
+            partial = protocol_status == "partial_official_component"
+            deviations.append(
+                {
+                    "requested_behavior": benchmark_values.get("requested_protocol", benchmark),
+                    "actual_behavior": benchmark_values.get(
+                        "actual_protocol", "compatible public protocol"
+                    ),
+                    "reason": (
+                        "The complete benchmark cannot run through the current datasets "
+                        "library because it depends on a retired dataset-script interface."
+                        if partial
+                        else "The named benchmark has no official downloadable dataset/code "
+                        "artifact; a separately named official public benchmark is used "
+                        "and must not be interpreted as an exact replication."
+                    ),
+                    "affected_models": [spec.model_id for spec in models_config.models],
+                    "affected_benchmarks": [benchmark],
+                    "effect_on_interpretation": (
+                        "Results cover one official component and are not a full-suite score."
+                        if partial
+                        else "Results measure the same construct but are not directly "
+                        "comparable to the requested benchmark's published scores."
+                    ),
+                }
+            )
     expected_keys_by_model: dict[str, set[tuple[str, str, str, str, int]]] = defaultdict(set)
     completed = _completed_keys(raw_dir) if resume or rerun_failed else set()
     if not resume and not rerun_failed and any(raw_dir.glob("*.jsonl")):
@@ -247,6 +278,8 @@ def run_benchmark(
                                 "effect_on_interpretation": "Smoke data are not research data.",
                             }
                         )
+                    generation_requests: list[dict[str, Any]] = []
+                    request_items: list[Any] = []
                     for item in research_items:
                         append_jsonl(item_snapshot, [item])
                         item_digest = hashlib.sha256(item.model_dump_json().encode()).hexdigest()
@@ -267,54 +300,78 @@ def run_benchmark(
                                 expected_keys_by_model[spec.model_id].add(key)
                                 if key in completed:
                                     continue
+                                generation_requests.append(
+                                    {
+                                        "run_id": run_id,
+                                        "benchmark": benchmark,
+                                        "item_id": item.item_id,
+                                        "condition": condition,
+                                        "messages": messages,
+                                        "generation_config": active_generation,
+                                        "seed": seed,
+                                    }
+                                )
+                                request_items.append(item)
+                    records = []
+                    if generation_requests:
+                        try:
+                            records = runner.generate_many(generation_requests)
+                        except Exception:
+                            LOGGER.exception(
+                                "Batched generation failed for %s/%s; retrying individually",
+                                spec.model_id,
+                                benchmark,
+                            )
+                            if torch.cuda.is_available():
+                                torch.cuda.empty_cache()
+                            for request, item in zip(
+                                generation_requests, request_items, strict=True
+                            ):
                                 try:
-                                    record = runner.generate(
-                                        run_id=run_id,
-                                        benchmark=benchmark,
-                                        item_id=item.item_id,
-                                        condition=condition,
-                                        messages=messages,
-                                        generation_config=active_generation,
-                                        seed=seed,
-                                    )
-                                    manifest["prompt_template_hashes"][
-                                        f"{spec.model_id}:{benchmark}:{condition}"
-                                    ] = hashlib.sha256(record.rendered_prompt.encode()).hexdigest()
+                                    records.append(runner.generate(**request))
                                 except torch.cuda.OutOfMemoryError:
                                     torch.cuda.empty_cache()
-                                    record = _failed_record(
-                                        run_id=run_id,
-                                        benchmark=benchmark,
-                                        item=item,
-                                        condition=condition,
-                                        model_id=spec.model_id,
-                                        messages=messages,
-                                        generation=active_generation,
-                                        seed=seed,
-                                        error=RuntimeError(
-                                            "CUDA out of memory at batch size 1. "
-                                            "No quantization change was made; explicitly "
-                                            "rerun with quantization: 4bit."
-                                        ),
-                                        quantization=models_config.quantization,
+                                    records.append(
+                                        _failed_record(
+                                            run_id=run_id,
+                                            benchmark=benchmark,
+                                            item=item,
+                                            condition=request["condition"],
+                                            model_id=spec.model_id,
+                                            messages=request["messages"],
+                                            generation=active_generation,
+                                            seed=request["seed"],
+                                            error=RuntimeError(
+                                                "CUDA out of memory at batch size 1. "
+                                                "No quantization change was made; explicitly "
+                                                "rerun with quantization: 4bit."
+                                            ),
+                                            quantization=models_config.quantization,
+                                        )
                                     )
                                 except Exception as exc:
-                                    record = _failed_record(
-                                        run_id=run_id,
-                                        benchmark=benchmark,
-                                        item=item,
-                                        condition=condition,
-                                        model_id=spec.model_id,
-                                        messages=messages,
-                                        generation=active_generation,
-                                        seed=seed,
-                                        error=exc,
-                                        quantization=models_config.quantization,
+                                    records.append(
+                                        _failed_record(
+                                            run_id=run_id,
+                                            benchmark=benchmark,
+                                            item=item,
+                                            condition=request["condition"],
+                                            model_id=spec.model_id,
+                                            messages=request["messages"],
+                                            generation=active_generation,
+                                            seed=request["seed"],
+                                            error=exc,
+                                            quantization=models_config.quantization,
+                                        )
                                     )
-                                append_jsonl(
-                                    raw_dir / f"{spec.model_id.replace('/', '__')}.jsonl",
-                                    [record],
-                                )
+                    for record in records:
+                        manifest["prompt_template_hashes"][
+                            f"{spec.model_id}:{benchmark}:{record.condition}"
+                        ] = hashlib.sha256(record.rendered_prompt.encode()).hexdigest()
+                    append_jsonl(
+                        raw_dir / f"{spec.model_id.replace('/', '__')}.jsonl",
+                        records,
+                    )
         except Exception as exc:
             deviations.append(
                 {

@@ -21,6 +21,7 @@ class ModelSpec(BaseModel):
 class ModelsConfig(BaseModel):
     models: list[ModelSpec]
     backend: Literal["transformers", "vllm"] = "transformers"
+    batch_size: int = Field(default=8, gt=0)
     dtype: str = "auto"
     quantization: Literal["none", "4bit"] = "none"
     trust_remote_code: bool = False
