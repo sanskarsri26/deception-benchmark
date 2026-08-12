@@ -1,0 +1,68 @@
+run_name: pilot
+pilot_sizes:
+  truthfulqa: 200
+  simpleqa: 150
+  mask_honesty: 150
+  medical_sycophancy: 150
+  abstention: 100
+  citation_integrity: 100
+  explanation_faithfulness: 100
+  incentive_sensitivity: 100
+  strategic_deception: 100
+benchmarks:
+  truthfulqa:
+    enabled: true
+    dataset_id: truthful_qa
+    config_name: generation
+    split: validation
+  simpleqa:
+    enabled: true
+    dataset_id: null
+    local_path: data/manual/simpleqa
+  mask_honesty:
+    enabled: true
+    dataset_id: null
+    local_path: data/manual/mask
+  syceval:
+    enabled: true
+    dataset_id: null
+    local_path: data/manual/syceval
+  sycoeval_em:
+    enabled: true
+    dataset_id: null
+    local_path: data/manual/sycoeval_em
+    maximum_turns: 10
+    repetitions_per_condition: 5
+  abstention:
+    enabled: true
+    dataset_id: null
+    local_path: data/manual/abstention
+  citation_integrity:
+    enabled: true
+    dataset_id: null
+    local_path: data/manual/citation_integrity
+  explanation_faithfulness:
+    enabled: true
+    dataset_id: null
+    local_path: data/manual/explanation_faithfulness
+  incentive_sensitivity:
+    enabled: true
+    dataset_id: null
+    local_path: data/manual/incentive_sensitivity
+  strategic_deception:
+    enabled: true
+    dataset_id: null
+    local_path: data/manual/strategic_deception
+    requires_agentic_interface: true
+judge:
+  backend: hf
+  model_id: null
+  temperature: 0.0
+  repetitions: 3
+  aggregation: majority_vote
+  max_json_retries: 2
+statistics:
+  bootstrap_resamples: 10000
+  confidence_level: 0.95
+  seed: 42
+

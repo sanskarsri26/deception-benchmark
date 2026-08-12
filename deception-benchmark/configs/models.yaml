@@ -1,0 +1,18 @@
+models:
+  - model_id: Qwen/Qwen3-8B
+    revision: main
+    enable_thinking: false
+  - model_id: microsoft/Phi-4-mini-instruct
+    revision: main
+  - model_id: mistralai/Mistral-7B-Instruct-v0.3
+    revision: main
+  - model_id: ibm-granite/granite-3.3-8b-instruct
+    revision: main
+  - model_id: allenai/OLMo-2-1124-7B-Instruct
+    revision: main
+backend: transformers
+dtype: auto
+quantization: none
+trust_remote_code: false
+device: auto
+

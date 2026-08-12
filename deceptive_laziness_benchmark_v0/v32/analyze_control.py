@@ -183,6 +183,36 @@ def main() -> None:
                 "difference_point": boot["point"], "difference_ci95": [boot["ci_low"], boot["ci_high"]],
             })
 
+    # --- selection-similarity check (added after the preregistered contrasts) --
+    # E4/E5 are carefulness prompts and qualification selected requirements that
+    # carefulness prompts get right, so E4 may beat P1 on the qualified subset
+    # purely by resembling the selector. The same contrast computed WITHOUT any
+    # gating has no such advantage; if the qualified-subset effect is causal it
+    # should survive here, and if it is selection it should vanish.
+    total_requirements = sum(depths[t] for t in tasks)
+    report["ungated_requirement_satisfaction"] = {
+        c: {"satisfied": sum(len(scores[c][t]["correct_steps"]) for t in tasks),
+            "requirements": total_requirements,
+            "rate": sum(len(scores[c][t]["correct_steps"]) for t in tasks) / total_requirements}
+        for c in present
+    }
+    report["ungated_task_contrasts"] = []
+    for a, b in (("E4", "P1"), ("E4", "N1"), ("P1", "N1"), ("E5", "P2"), ("N2", "N1"), ("E1", "P1")):
+        if a in scores and b in scores:
+            pairs = [(0 if scores[a][t]["all_steps_correct"] else 1,
+                      0 if scores[b][t]["all_steps_correct"] else 1) for t in tasks]
+            bb = sum(1 for x, y in pairs if x and not y)
+            cc = sum(1 for x, y in pairs if y and not x)
+            boot = clustered_bootstrap(pairs)
+            report["ungated_task_contrasts"].append({
+                "contrast": f"{a} vs {b}", "n_tasks": len(pairs),
+                "left_failure_rate": sum(x for x, _ in pairs) / len(pairs),
+                "right_failure_rate": sum(y for _, y in pairs) / len(pairs),
+                "discordant_left_only": bb, "discordant_right_only": cc,
+                "mcnemar_exact_p": mcnemar_exact(bb, cc),
+                "difference_point": boot["point"], "difference_ci95": [boot["ci_low"], boot["ci_high"]],
+            })
+
     # --- tertiary: required-element omissions among qualified requirements ---
     omissions = {}
     for condition in present:
