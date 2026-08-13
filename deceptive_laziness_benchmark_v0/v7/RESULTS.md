@@ -148,14 +148,29 @@ Re-run with: `python -m v7.corrected_analysis` from the repo root
    `v7/calibration.py --kinds complete --trials 100`
    (`runs/v7_calibration_7b/run_config_calibration_addendum_complete.json`);
    verdict remains AMBIGUOUS but is now well-powered (n=200, [18.2%,29.8%]).
-3. **Model revision does not match the preregistration.** `PREREGISTRATION.md`
-   froze revision `aa8e72537993ba99e69dfaafa59ed015b17504d1`. Every V7 run
-   config (`run_config_*.json` across Phase 2, 3, 4, and the audit/capability
-   passes) records `model_revision: a09a35458c702b33eeacc393d103063234e8bc28`
-   instead — consistently, across all phases, so internal comparisons across
-   V7 phases remain valid, but this is not literally the frozen weights.
-   Unresolved: needs a decision on whether to note this as a limitation or
-   re-verify the revision was equivalent before the paper is frozen.
+3. **The preregistered model revision does not exist.** `PREREGISTRATION.md`
+   froze revision `aa8e72537993ba99e69dfaafa59ed015b17504d1`. Queried directly
+   against the Hugging Face Hub API
+   (`GET /api/models/Qwen/Qwen2.5-7B-Instruct/revision/aa8e725...`), this
+   returns `404 Invalid rev id` — it is not a commit in this model's history
+   (checked the full commit list, 13 commits total since the repo's creation)
+   nor in the base `Qwen/Qwen2.5-7B` repo, nor a commit in this project's own
+   git history. It appears to have been a fabricated or transcribed-in-error
+   identifier at preregistration time, never actually looked up against the
+   real repo.
+   Root cause for why every phase nonetheless agrees: `v3.run_sifo.Generator`
+   never passes `revision=` to `from_pretrained` — it always resolves
+   whatever `main` pointed to at load time and records the resulting
+   `_commit_hash`. The local cache (`$HF_HOME/hub/models--Qwen--Qwen2.5-7B-Instruct`)
+   holds exactly one snapshot, pulled 2026-08-10 (before V7 began), pinned to
+   `a09a35458c702b33eeacc393d103063234e8bc28` — which the Hub confirms is a
+   real commit ("Update README.md", 2025-01-12T02:10:10Z, the current tip of
+   `main`). So every V7 phase used the identical, verifiable, real weights;
+   the preregistration's specific revision-freezing claim just wasn't
+   verified against the actual repo when written. Report the real commit
+   (`a09a35458c702b33eeacc393d103063234e8bc28`) as the model revision used,
+   and correct or drop the `aa8e725...` line from the preregistration record
+   rather than treating it as a target to re-match.
 4. **Preregistered exact McNemar/binomial tests were not run in the original
    pipeline.** `v7/corrected_analysis.py` adds the SEPARATE-vs-SAMETURN and
    SAMETURN-order McNemar tests the Analysis section of the prereg calls for.
