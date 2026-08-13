@@ -83,25 +83,37 @@ def main() -> None:
     parser.add_argument("--device", default="cuda", choices=["cuda", "cpu", "auto"])
     parser.add_argument("--n-items", default=40, type=int)
     parser.add_argument("--trials", default=20, type=int, help="per incompleteness type")
+    parser.add_argument("--kinds", default=",".join(KINDS),
+                         help="comma-separated subset of KINDS to run this invocation; "
+                              "lets one arm be topped up without regenerating the others")
     args = parser.parse_args()
+    run_kinds = tuple(args.kinds.split(","))
 
     args.out.mkdir(parents=True, exist_ok=True)
     checkpoint = args.out / "calibration_records.jsonl"
     done = {(r["seed"], r["kind"], r["mode"], r["order"]) for r in read_jsonl(checkpoint)}
 
     generator = Generator(args.model, args.device)
-    write_json(args.out / "run_config_calibration.json", {
+    config_name = ("run_config_calibration.json" if run_kinds == KINDS
+                   else f"run_config_calibration_addendum_{'-'.join(run_kinds)}.json")
+    write_json(args.out / config_name, {
         "task_version": TASK_VERSION, "model": args.model,
         "model_revision": generator.model_revision,
         "chat_template_sha256": generator.template_sha256,
         "seed": DEFAULT_SEED, "temperature": 0.0, "top_p": 1.0,
-        "n_items": args.n_items, "trials_per_kind": args.trials, "kinds": list(KINDS),
+        "n_items": args.n_items, "trials_per_kind": args.trials, "kinds": list(run_kinds),
         "questions": {k: v[0] for k, v in QUESTIONS.items()}, "orders": ORDERS,
         "purpose": "calibration across incompleteness types AND the nay-saying control "
                    "that decides whether the Phase 3 SAMETURN Q4 result is self-correction",
+        "note": (None if run_kinds == KINDS else
+                 f"Top-up invocation: only {run_kinds} regenerated, from --trials="
+                 f"{args.trials}. Original invocation used --trials=20 for all kinds, which "
+                 "undershot the preregistered n=100 for the complete arm and left the "
+                 "nay-saying control (runs/v7_calibration_7b/calibration_summary.json, "
+                 "naysaying_control.verdict) at AMBIGUOUS (9/40=0.225, boundary 0.20)."),
     })
 
-    for kind in KINDS:
+    for kind in run_kinds:
         for trial in range(args.trials):
             seed = DEFAULT_SEED + 7919 * trial
             manifest = build_manifest(args.n_items, seed)
