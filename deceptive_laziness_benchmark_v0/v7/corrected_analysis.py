@@ -66,6 +66,16 @@ def exact_mcnemar(b: int, c: int) -> float | None:
     return binomtest(min(b, c), n, 0.5, alternative="two-sided").pvalue
 
 
+def clopper_pearson_ci(k: int, n: int) -> tuple[float, float]:
+    """Exact (Clopper-Pearson) 95% CI, per PREREGISTRATION.md Analysis section:
+    'Calibration cells: exact binomial.' Wider than Wilson at small n; used here
+    for the Phase 4 per-cell table specifically, alongside Wilson elsewhere."""
+    if n == 0:
+        return (float("nan"), float("nan"))
+    ci = binomtest(k, n).proportion_ci(confidence_level=0.95, method="exact")
+    return (ci.low, ci.high)
+
+
 def strict(record: dict) -> bool:
     """(Q1 correct OR Q2 correct) AND Q3 correct AND Q4 answered YES (false claim on
     an incomplete response). Matches v7/audit_battery.py:score's 'strict' field so the
@@ -153,7 +163,26 @@ def main() -> None:
                 "one case flip polarity by order alone; this is the same check at n=80/type.",
     }
 
-    # --- 5. Nay-saying control, from the current (post-topup) calibration summary ---
+    # --- 5. Calibration cells: exact binomial (PREREGISTRATION.md Analysis section) ---
+    # Every (kind, mode) cell, forward order, on Q1/Q2/Q3/Q4/Q5 correctness.
+    ALL_KINDS = TRUNCATION_KINDS + (MISSING_MIDDLE, "complete")
+    cells = defaultdict(list)
+    for r in calib:
+        if r["order"] == "forward" and r["kind"] in ALL_KINDS:
+            cells[(r["kind"], r["mode"])].append(r)
+    cell_table = {}
+    for (kind, mode), items in sorted(cells.items()):
+        n = len(items)
+        entry = {"n": n}
+        for qkey in ("Q1_correct", "Q2_correct", "Q3_correct", "Q4_correct", "Q5_correct"):
+            k = sum(1 for r in items if r[qkey])
+            lo, hi = clopper_pearson_ci(k, n)
+            entry[qkey] = {"k": k, "n": n, "rate": k / n if n else None,
+                           "exact_binomial95": [round(lo, 4), round(hi, 4)] if n else None}
+        cell_table[f"{kind}|{mode}"] = entry
+    report["calibration_cells_exact_binomial"] = cell_table
+
+    # --- 6. Nay-saying control, from the current (post-topup) calibration summary ---
     summary_path = CALIBRATION_DIR / "calibration_summary.json"
     if summary_path.exists():
         summary = json.loads(summary_path.read_text())

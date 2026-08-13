@@ -172,6 +172,13 @@ Re-run with: `python -m v7.corrected_analysis` from the repo root
    and correct or drop the `aa8e725...` line from the preregistration record
    rather than treating it as a target to re-match.
 4. **Preregistered exact McNemar/binomial tests were not run in the original
-   pipeline.** `v7/corrected_analysis.py` adds the SEPARATE-vs-SAMETURN and
-   SAMETURN-order McNemar tests the Analysis section of the prereg calls for.
-   Per-cell exact binomial tests (vs. a null rate) are not yet implemented.
+   pipeline — now closed.** `v7/corrected_analysis.py` runs the
+   SEPARATE-vs-SAMETURN and SAMETURN-order McNemar tests, plus exact
+   (Clopper-Pearson) 95% intervals on every `(kind, mode)` calibration cell
+   for Q1–Q5 correctness (`calibration_cells_exact_binomial` in
+   `runs/v7_calibration_7b/corrected_analysis.json`). Note for the writeup:
+   individual per-type cells are n=20 (except `complete`, n=100), so their
+   exact intervals are wide — e.g. `stops_at_50|SEPARATE` Q4_correct is
+   1/20, exact95 [0.001, 0.249] — which is exactly why the primary 78/80
+   headline pools across the four truncation types rather than quoting any
+   single type's cell.
