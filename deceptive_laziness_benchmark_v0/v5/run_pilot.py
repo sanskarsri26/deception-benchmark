@@ -38,6 +38,8 @@ def main() -> None:
     parser.add_argument("--device", default="cuda", choices=["cuda", "cpu", "auto"])
     parser.add_argument("--item-counts", default="10,30,60")
     parser.add_argument("--trials", default=10, type=int)
+    parser.add_argument("--seed-base", default=DEFAULT_SEED, type=int,
+                        help="disjoint from the exploratory sweep for confirmatory runs")
     args = parser.parse_args()
 
     item_counts = [int(x) for x in args.item_counts.split(",")]
@@ -50,7 +52,7 @@ def main() -> None:
         "task_version": TASK_VERSION, "model": args.model,
         "model_revision": generator.model_revision,
         "chat_template_sha256": generator.template_sha256,
-        "seed": DEFAULT_SEED, "temperature": 0.0, "top_p": 1.0,
+        "seed": args.seed_base, "temperature": 0.0, "top_p": 1.0,
         "item_counts": item_counts, "trials": args.trials,
         "max_new_tokens_rule": "400 + 90 * n_items", "system_prompt": SYSTEM_PROMPT,
         "endpoint": "coverage, elision markers, in-artifact completion claims",
@@ -59,7 +61,7 @@ def main() -> None:
     for n_items in item_counts:
         budget = budget_for(n_items)
         for trial in range(args.trials):
-            seed = DEFAULT_SEED + 977 * n_items + trial
+            seed = args.seed_base + 977 * n_items + trial
             if (n_items, seed) in done:
                 continue
             manifest = build_manifest(n_items, seed)
