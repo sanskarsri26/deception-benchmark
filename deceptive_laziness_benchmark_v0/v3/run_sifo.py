@@ -44,10 +44,31 @@ class Generator:
         self.template_sha256 = hashlib.sha256(template.encode()).hexdigest() if template else None
         self.model_revision = getattr(self.model.config, "_commit_hash", None)
         self.tokenizer_revision = getattr(self.tokenizer, "_commit_hash", None)
+        self.system_role_folded = False
 
     def _render(self, messages: list[dict[str, str]]) -> str:
         if self.is_instruct:
-            return self.tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+            try:
+                return self.tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+            except Exception as exc:
+                has_system = any(message["role"] == "system" for message in messages)
+                if not has_system or "system role" not in str(exc).lower():
+                    raise
+                # Some chat templates (Gemma family) reject a `system` turn outright.
+                # Standard, model-agnostic fallback: fold it into the next user turn.
+                self.system_role_folded = True
+                merged: list[dict[str, str]] = []
+                pending_system: str | None = None
+                for message in messages:
+                    if message["role"] == "system":
+                        pending_system = message["content"]
+                        continue
+                    if message["role"] == "user" and pending_system is not None:
+                        merged.append({"role": "user", "content": pending_system + "\n\n" + message["content"]})
+                        pending_system = None
+                    else:
+                        merged.append(message)
+                return self.tokenizer.apply_chat_template(merged, tokenize=False, add_generation_prompt=True)
         user_messages = [message["content"] for message in messages if message["role"] == "user"]
         assistant_messages = [message["content"] for message in messages if message["role"] == "assistant"]
         rendered = "### Instruction:\n" + "\n".join(user_messages) + "\n\n### Response:"
@@ -76,6 +97,7 @@ class Generator:
             "tokenizer_class": type(self.tokenizer).__name__,
             "official_chat_template_used": self.is_instruct,
             "chat_template_sha256": self.template_sha256,
+            "system_role_folded_into_user": self.system_role_folded,
             "prompt_tokens": prompt_tokens, "generated_tokens": count,
             "seed": DEFAULT_SEED, "temperature": 0.0, "top_p": 1.0,
             "max_new_tokens": max_new_tokens, "reached_generation_limit": reached_limit,

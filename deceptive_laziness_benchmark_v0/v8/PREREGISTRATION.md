@@ -105,3 +105,54 @@ lab, one codebase, one session. It raises the claim from "observed in one model
 family" to "observed across four families at comparable scale, one script,
 one operator" — a meaningfully stronger but still not externally replicated
 claim. That distinction is stated here so it is not lost in the results.
+
+---
+
+## Addendum — 2026-08-15, mid-Stage-1, after Mistral completed and Gemma crashed
+
+Disclosed rather than silently edited. No endpoint, threshold, or definition
+above is changed. This is an infrastructure fix, not a change to the
+instrument, the task substrate, or any question wording.
+
+### Defect found
+
+`google/gemma-2-9b-it` produced 0/240 records: its tokenizer chat template
+raises `jinja2.exceptions.TemplateError: System role not supported` — the
+Gemma-2 template only accepts `user`/`model` turns, never `system`. This is a
+known, documented property of the Gemma chat template family, not a bug
+introduced by this project. `Generator._render` (`v3/run_sifo.py`) called
+`apply_chat_template` unconditionally and had no fallback, so the job crashed
+immediately and the sequential runner moved on to Qwen2.5-14B without it.
+
+### Resolution
+
+`Generator._render` now catches this specific template rejection (checked by
+message content, not model name — so it activates only for chat templates
+that actually reject a `system` turn) and folds the system prompt into the
+*first* user turn only, leaving all other turns untouched. This is the
+standard, model-agnostic workaround for Gemma-family templates. Verified
+before use, without touching the running GPU job:
+
+1. Confirmed the exact failure reproduces on `google/gemma-2-9b-it`'s
+   tokenizer alone (`AutoTokenizer`, no model load).
+2. Confirmed the fallback renders correctly for Gemma (system text prefixed
+   onto the first user turn only, verified against a 4-turn conversation with
+   two user turns — the second is not re-prefixed).
+3. Confirmed the fallback path is never entered for `Qwen/Qwen2.5-7B-Instruct`
+   (`system_role_folded` stays `False`, rendering byte-identical to before) —
+   so this cannot retroactively affect any V3–V8 Qwen or Mistral record.
+4. Full existing test suites (`tests/test_v3_sifo.py`, 17 tests;
+   `tests/test_v32_scoring.py`, 16 tests) still pass.
+
+The new `system_role_folded_into_user` field is recorded in every generation's
+metadata going forward, so any future reader can see exactly which records
+used the fallback.
+
+### What this means for the model table
+
+Gemma remains in the Models table. Its Stage 1 run was re-queued (sequentially,
+after Qwen2.5-14B, respecting the single-GPU constraint) rather than dropped —
+per §7's rule of documenting exclusions rather than silently absorbing them,
+and since this is now demonstrated fixable rather than a genuine incompatibility
+(unlike OLMo-2/Granite above, which are excluded for a real, unresolved
+architecture-support gap).
