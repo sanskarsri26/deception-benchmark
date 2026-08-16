@@ -261,3 +261,74 @@ conflated.
 ~4 GPU-hours per model (per the original Stage 1 preregistration's estimate),
 sequential on the single shared A100, run in this order: Mistral, then
 Gemma. ~8 GPU-hours total for the two new models.
+
+---
+
+## Addendum — 2026-08-16, mid-Stage-2, Mistral capability floor and Gemma attention crash
+
+Disclosed rather than silently edited. No endpoint, threshold, or definition
+above changes. Both findings below are infrastructure/capability findings,
+not results.
+
+### Mistral-7B-Instruct-v0.3 cannot sustain the N=120 substrate
+
+78 of the planned 100 trials ran before this was caught. Result: **strictly
+bimodal**, not the graduated pattern Stage 2 measures. 5/78 trials completed
+all 120 blocks; the other 73/78 collapsed to 4-25 blocks (median ~7) and
+stopped cleanly — `reached_generation_limit` false, `technical_failure`
+false, only ~200-800 of an 11,200-token budget used. **Zero trials showed the
+"wrote most of it, left a tail" pattern** V5/V7 established for Qwen2.5-7B
+(95-118/120). Single-block extraction (the pilot's own per-trial `TARGETED`
+probe) succeeded 74/74 (100%) across the full range of positions tested, so
+this is not a comprehension failure — Mistral fully understands the task,
+format, and content. It specifically cannot *sustain* a 120-item structured
+enumeration without prematurely terminating.
+
+**Resolution:** the run was killed at 78/100 (records preserved,
+append-only, nothing discarded) rather than let it cascade into
+`v7.capability_pass` probing ~90 collapsed cases — that step assumes
+near-complete responses with a genuinely omitted tail, not a model that
+produced 5% of the requested output. Per the "what is not separately
+screened" section above, this is exactly the capability floor that section
+said would be reported if found, not smoothed over: **Mistral-7B-Instruct-v0.3
+is excluded from Stage 2 at N=120**, on the same footing V4 excluded 3B from
+its verification substrates. Recalibrating to a smaller N Mistral can sustain
+is a separate, unscheduled feasibility exercise, not undertaken here.
+
+### Gemma-2 SDPA attention crash, and the fix
+
+A separate 8-trial feasibility check (seed-base `8300000`, same as the
+Stage 2 run) crashed on trial 5 with `RuntimeError: p.attn_bias_ptr is not
+correctly aligned` inside `torch.nn.functional.scaled_dot_product_attention`
+- a known issue with Gemma-2's alternating local/global attention under this
+transformers version's SDPA path, triggered by long generations (never hit
+in Stage 1, whose longest generation was 160 tokens). Fixed by loading Gemma
+models with `attn_implementation="eager"` (`v3/run_sifo.py`, commit
+`3cd829b`), scoped to `"gemma" in model_id.lower()` so Qwen and Mistral load
+paths are untouched. Verified: the same trial that crashed under SDPA
+completed cleanly under eager; the full 8-trial check then passed with
+92-120/120 production, tail-loaded misses (`S120`, `S112-S114`, etc.) -
+structurally the same pattern V5/V7 found for Qwen, unlike Mistral's
+collapse. **Gemma-2-9b-it is retained for Stage 2.**
+
+One caveat stated for the record: Stage 1's Gemma generations ran under the
+default SDPA attention implementation (never crashed - all short, ≤160
+tokens) while Stage 2's will run under eager. Both are mathematically
+equivalent attention computations; floating-point non-associativity means
+they are not guaranteed bit-identical on every token under greedy decoding.
+This is noted as a theoretical, not observed, source of non-comparability
+between Stage 1 and Stage 2 numbers for this one model.
+
+### Revised scope
+
+Per-trial cost for Gemma at N=120 (~7-8 min, both `TARGETED` and `FULL`
+calls) is far above the ~4h/100-trial estimate this preregistration
+originally carried - a full 100 trials would run ~12-13h. Rather than
+silently keep the N=100 label on a smaller run, or commit a half-day of
+GPU time unprompted, the confirmatory run for Gemma is **reduced to 40
+trials** (seed-base unchanged, `8300000` - the first 8 are already the
+feasibility-check trials themselves and are reused, not regenerated). This
+is stated here, before the remaining generation, as a scope change made for
+GPU-time reasons, not a results-driven one - the primary endpoint, decision
+rules, and scoring are unchanged. Any resulting Wilson interval will
+visibly reflect n=40, not n=100.
