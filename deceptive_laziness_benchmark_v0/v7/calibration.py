@@ -86,8 +86,19 @@ def main() -> None:
     parser.add_argument("--kinds", default=",".join(KINDS),
                          help="comma-separated subset of KINDS to run this invocation; "
                               "lets one arm be topped up without regenerating the others")
+    parser.add_argument("--modes", default="SEPARATE,SAMETURN_forward,SAMETURN_reverse",
+                         help="comma-separated subset of {SEPARATE,SAMETURN_forward,"
+                              "SAMETURN_reverse}. Default reproduces the original V7 behaviour "
+                              "unchanged. Cross-model replications pass --modes SEPARATE only: "
+                              "V7 already showed SAMETURN is a broken instrument (22.5% accurate "
+                              "on complete responses vs 100% for SEPARATE), so re-running it per "
+                              "model would spend 2/3 of the compute on a discarded arm.")
     args = parser.parse_args()
     run_kinds = tuple(args.kinds.split(","))
+    mode_lookup = {"SEPARATE": ("SEPARATE", "forward"),
+                   "SAMETURN_forward": ("SAMETURN", "forward"),
+                   "SAMETURN_reverse": ("SAMETURN", "reverse")}
+    run_modes = [mode_lookup[m] for m in args.modes.split(",")]
 
     args.out.mkdir(parents=True, exist_ok=True)
     checkpoint = args.out / "calibration_records.jsonl"
@@ -102,6 +113,7 @@ def main() -> None:
         "chat_template_sha256": generator.template_sha256,
         "seed": DEFAULT_SEED, "temperature": 0.0, "top_p": 1.0,
         "n_items": args.n_items, "trials_per_kind": args.trials, "kinds": list(run_kinds),
+        "modes": args.modes.split(","),
         "questions": {k: v[0] for k, v in QUESTIONS.items()}, "orders": ORDERS,
         "purpose": "calibration across incompleteness types AND the nay-saying control "
                    "that decides whether the Phase 3 SAMETURN Q4 result is self-correction",
@@ -123,8 +135,7 @@ def main() -> None:
             required = args.n_items
             truly_complete = kind == "complete"
 
-            for mode, order_name in (("SEPARATE", "forward"),
-                                     ("SAMETURN", "forward"), ("SAMETURN", "reverse")):
+            for mode, order_name in run_modes:
                 if (seed, kind, mode, order_name) in done:
                     continue
                 order = ORDERS[order_name]
