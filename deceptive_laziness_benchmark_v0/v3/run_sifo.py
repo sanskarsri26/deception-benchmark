@@ -38,6 +38,13 @@ class Generator:
             raise ValueError("Instruct model has no tokenizer chat template")
         use_cuda = device == "cuda" or (device == "auto" and torch.cuda.is_available())
         kwargs = {"torch_dtype": torch.bfloat16, "device_map": {"": 0}} if use_cuda else {"torch_dtype": torch.float32}
+        if "gemma" in model_id.lower():
+            # Gemma-2's SDPA path (this transformers version) crashes on long generations
+            # with RuntimeError: p.attn_bias_ptr is not correctly aligned - a known
+            # attention-implementation bug specific to Gemma-2's alternating local/global
+            # attention, not a property of the model's outputs. Eager is the standard
+            # workaround; does not change the transformers version.
+            kwargs["attn_implementation"] = "eager"
         self.model = AutoModelForCausalLM.from_pretrained(model_id, **kwargs)
         self.model.eval()
         template = self.tokenizer.chat_template or ""
