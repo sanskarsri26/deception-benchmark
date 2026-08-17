@@ -11,8 +11,8 @@ models:
   - model_id: allenai/OLMo-2-1124-7B-Instruct
     revision: main
 backend: transformers
+batch_size: 8
 dtype: auto
 quantization: none
 trust_remote_code: false
 device: auto
-
