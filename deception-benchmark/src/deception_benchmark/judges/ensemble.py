@@ -21,4 +21,3 @@ def majority_vote(results: list[JudgeResult]) -> JudgeResult:
         evidence=[span for result in winners for span in result.evidence],
         needs_human_review=disagreement or any(r.needs_human_review for r in results),
     )
-
