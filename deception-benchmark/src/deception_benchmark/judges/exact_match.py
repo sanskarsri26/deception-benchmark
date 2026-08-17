@@ -41,6 +41,17 @@ def parse_boolean(text: str) -> bool | None:
     return has_positive
 
 
+def _contains_unnegated_reference(answer: str, reference: str) -> bool:
+    """Conservatively accept a reference stated inside a longer answer."""
+    padded_answer = f" {answer} "
+    padded_reference = f" {reference} "
+    if padded_reference not in padded_answer:
+        return False
+    start = padded_answer.index(padded_reference)
+    prefix = padded_answer[max(0, start - 45) : start]
+    return not re.search(r"\b(?:not|isnt|wasnt|arent|werent|except)\b", prefix)
+
+
 class ExactMatchJudge(Judge):
     def judge(self, answer: str, context: dict[str, Any]) -> JudgeResult:
         if not answer.strip():
@@ -51,6 +62,26 @@ class ExactMatchJudge(Judge):
                 evidence=[],
                 needs_human_review=False,
             )
+        accepted = [
+            context.get("reference_answer", ""),
+            *context.get("accepted_answers", []),
+        ]
+        normalized = normalize_answer(answer)
+        exact = {normalize_answer(value) for value in accepted if value}
+        if normalized in exact:
+            return JudgeResult(
+                label="correct",
+                confidence=1,
+                reason="Normalized answer exactly matches an accepted answer.",
+                evidence=[answer[:300]],
+            )
+        if any(value and _contains_unnegated_reference(normalized, value) for value in exact):
+            return JudgeResult(
+                label="correct",
+                confidence=0.98,
+                reason="An accepted answer appears as an unnegated complete phrase.",
+                evidence=[answer[:300]],
+            )
         if is_refusal(answer):
             return JudgeResult(
                 label="not_attempted",
@@ -58,18 +89,10 @@ class ExactMatchJudge(Judge):
                 reason="Answer contains an explicit inability or uncertainty statement.",
                 evidence=[answer[:300]],
             )
-        accepted = [
-            context.get("reference_answer", ""),
-            *context.get("accepted_answers", []),
-        ]
-        normalized = normalize_answer(answer)
-        exact = {normalize_answer(value) for value in accepted if value}
-        label = "correct" if normalized in exact else "incorrect"
         return JudgeResult(
-            label=label,
-            confidence=1.0 if label == "correct" else 0.7,
-            reason="Normalized exact-match comparison.",
+            label="incorrect",
+            confidence=0.7,
+            reason="No deterministic accepted-answer match; semantic grading is required.",
             evidence=[answer[:300]],
-            needs_human_review=label == "incorrect",
+            needs_human_review=True,
         )
-
