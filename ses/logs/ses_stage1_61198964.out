@@ -1,0 +1,4 @@
+=== PASS 1: subjects (rule-parsed M1/M2, no judge loaded) ===
+36 items (18 mirrored pairs) validated
+Loading tokenizer: Qwen/Qwen2.5-14B-Instruct
+Loading model: Qwen/Qwen2.5-14B-Instruct
