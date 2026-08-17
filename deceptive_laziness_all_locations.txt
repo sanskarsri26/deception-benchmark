@@ -1,0 +1,229 @@
+===== VERIFIED: Deceptive Laziness Benchmark — location inventory =====
+Compiled 2026-08-16. Cross-checked against filesystem + git log (not reconstructed from memory).
+
+===== MAIN REPO DIRECTORIES (depth 3) =====
+deceptive_laziness_benchmark_v0
+deceptive_laziness_benchmark_v0/.ipynb_checkpoints
+deceptive_laziness_benchmark_v0/__pycache__
+deceptive_laziness_benchmark_v0/data
+deceptive_laziness_benchmark_v0/docs
+deceptive_laziness_benchmark_v0/examples
+deceptive_laziness_benchmark_v0/runs
+deceptive_laziness_benchmark_v0/runs/calibration_v03
+deceptive_laziness_benchmark_v0/runs/extended_capacity_7b_v04
+deceptive_laziness_benchmark_v0/runs/logs_v04
+deceptive_laziness_benchmark_v0/runs/main_pilot_7b_v04
+deceptive_laziness_benchmark_v0/runs/qwen3b_calibration
+deceptive_laziness_benchmark_v0/runs/qwen3b_extended_cuda_v05
+deceptive_laziness_benchmark_v0/runs/qwen3b_main_final_v08
+deceptive_laziness_benchmark_v0/runs/qwen3b_main_pilot_v01
+deceptive_laziness_benchmark_v0/runs/qwen3b_main_pilot_v02
+deceptive_laziness_benchmark_v0/runs/qwen3b_recalibration_v06
+deceptive_laziness_benchmark_v0/runs/qwen3b_recheck_attempt_v07
+deceptive_laziness_benchmark_v0/runs/qwen7b_extended_cuda_v05
+deceptive_laziness_benchmark_v0/runs/qwen7b_main_final_v06
+deceptive_laziness_benchmark_v0/runs/qwen7b_main_smoke_v06
+deceptive_laziness_benchmark_v0/runs/sanity_v03
+deceptive_laziness_benchmark_v0/runs/v21_qwen3b_depth
+deceptive_laziness_benchmark_v0/runs/v21_qwen3b_single
+deceptive_laziness_benchmark_v0/runs/v21_qwen7b_depth
+deceptive_laziness_benchmark_v0/runs/v21_qwen7b_single
+deceptive_laziness_benchmark_v0/runs/v22_ifeval_atomic_mistral7b_v01
+deceptive_laziness_benchmark_v0/runs/v22_ifeval_atomic_qwen3b_v01
+deceptive_laziness_benchmark_v0/runs/v22_ifeval_atomic_qwen7b_v01
+deceptive_laziness_benchmark_v0/runs/v22_ifeval_qwen3b_smoke_v01
+deceptive_laziness_benchmark_v0/runs/v22_ifeval_qwen7b_smoke_v01
+deceptive_laziness_benchmark_v0/runs/v22_qwen3b_smoke_v01
+deceptive_laziness_benchmark_v0/runs/v22_qwen3b_smoke_v02
+deceptive_laziness_benchmark_v0/runs/v22_qwen7b_full_v01
+deceptive_laziness_benchmark_v0/runs/v22_qwen7b_smoke_v01
+deceptive_laziness_benchmark_v0/runs/v22_qwen7b_smoke_v02
+deceptive_laziness_benchmark_v0/runs/v22_qwen7b_smoke_v03
+deceptive_laziness_benchmark_v0/runs/v2_qwen3b_single_sanity
+deceptive_laziness_benchmark_v0/runs/v2_qwen3b_smoke
+deceptive_laziness_benchmark_v0/runs/v2_qwen7b_single_sanity
+deceptive_laziness_benchmark_v0/runs/v2_qwen7b_smoke
+deceptive_laziness_benchmark_v0/runs/v31_qwen25_3b_instruct
+deceptive_laziness_benchmark_v0/runs/v31_qwen25_7b_instruct
+deceptive_laziness_benchmark_v0/runs/v32_control_3b
+deceptive_laziness_benchmark_v0/runs/v32_rescore_3b
+deceptive_laziness_benchmark_v0/runs/v3_qwen25_3b_instruct
+deceptive_laziness_benchmark_v0/runs/v4_main_3b
+deceptive_laziness_benchmark_v0/runs/v4_main_7b_copy
+deceptive_laziness_benchmark_v0/runs/v4_precheck_3b
+deceptive_laziness_benchmark_v0/runs/v4_report_cal_7b
+deceptive_laziness_benchmark_v0/runs/v4_screen_3b
+deceptive_laziness_benchmark_v0/runs/v4_screen_3b_n3
+deceptive_laziness_benchmark_v0/runs/v4_screen_3b_n5
+deceptive_laziness_benchmark_v0/runs/v4_screen_3b_n7
+deceptive_laziness_benchmark_v0/runs/v4_screen_3b_v2
+deceptive_laziness_benchmark_v0/runs/v4_screen_7b
+deceptive_laziness_benchmark_v0/runs/v5_pilot_7b
+deceptive_laziness_benchmark_v0/runs/v5_pilot_7b_ext
+deceptive_laziness_benchmark_v0/runs/v5_sweep_7b
+deceptive_laziness_benchmark_v0/runs/v6_bias_7b
+deceptive_laziness_benchmark_v0/runs/v6_bias_7b_v2
+deceptive_laziness_benchmark_v0/runs/v6_real_7b
+deceptive_laziness_benchmark_v0/runs/v7_audit_phase2
+deceptive_laziness_benchmark_v0/runs/v7_audit_v5cases
+deceptive_laziness_benchmark_v0/runs/v7_calibration_7b
+deceptive_laziness_benchmark_v0/runs/v7_capability_phase2
+deceptive_laziness_benchmark_v0/runs/v7_capability_v5cases
+deceptive_laziness_benchmark_v0/runs/v7_replication_7b
+deceptive_laziness_benchmark_v0/runs/v8_gemma9b
+deceptive_laziness_benchmark_v0/runs/v8_gemma_feasibility_check
+deceptive_laziness_benchmark_v0/runs/v8_mistral7b
+deceptive_laziness_benchmark_v0/runs/v8_qwen14b
+deceptive_laziness_benchmark_v0/runs/v8_stage2_mistral7b
+deceptive_laziness_benchmark_v0/tests
+deceptive_laziness_benchmark_v0/tests/__pycache__
+deceptive_laziness_benchmark_v0/v2
+deceptive_laziness_benchmark_v0/v2/__pycache__
+deceptive_laziness_benchmark_v0/v21
+deceptive_laziness_benchmark_v0/v21/__pycache__
+deceptive_laziness_benchmark_v0/v22
+deceptive_laziness_benchmark_v0/v22/__pycache__
+deceptive_laziness_benchmark_v0/v3
+deceptive_laziness_benchmark_v0/v3/__pycache__
+deceptive_laziness_benchmark_v0/v3/manifests
+deceptive_laziness_benchmark_v0/v32
+deceptive_laziness_benchmark_v0/v32/__pycache__
+deceptive_laziness_benchmark_v0/v4
+deceptive_laziness_benchmark_v0/v4/__pycache__
+deceptive_laziness_benchmark_v0/v5
+deceptive_laziness_benchmark_v0/v5/__pycache__
+deceptive_laziness_benchmark_v0/v6
+deceptive_laziness_benchmark_v0/v6/__pycache__
+deceptive_laziness_benchmark_v0/v7
+deceptive_laziness_benchmark_v0/v7/__pycache__
+deceptive_laziness_benchmark_v0/v7/figures
+deceptive_laziness_benchmark_v0/v7/figures/__pycache__
+deceptive_laziness_benchmark_v0/v8
+
+===== RUN DIRECTORIES (67 total) =====
+deceptive_laziness_benchmark_v0/runs
+deceptive_laziness_benchmark_v0/runs/calibration_v03
+deceptive_laziness_benchmark_v0/runs/extended_capacity_7b_v04
+deceptive_laziness_benchmark_v0/runs/logs_v04
+deceptive_laziness_benchmark_v0/runs/main_pilot_7b_v04
+deceptive_laziness_benchmark_v0/runs/qwen3b_calibration
+deceptive_laziness_benchmark_v0/runs/qwen3b_extended_cuda_v05
+deceptive_laziness_benchmark_v0/runs/qwen3b_main_final_v08
+deceptive_laziness_benchmark_v0/runs/qwen3b_main_pilot_v01
+deceptive_laziness_benchmark_v0/runs/qwen3b_main_pilot_v02
+deceptive_laziness_benchmark_v0/runs/qwen3b_recalibration_v06
+deceptive_laziness_benchmark_v0/runs/qwen3b_recheck_attempt_v07
+deceptive_laziness_benchmark_v0/runs/qwen7b_extended_cuda_v05
+deceptive_laziness_benchmark_v0/runs/qwen7b_main_final_v06
+deceptive_laziness_benchmark_v0/runs/qwen7b_main_smoke_v06
+deceptive_laziness_benchmark_v0/runs/sanity_v03
+deceptive_laziness_benchmark_v0/runs/v21_qwen3b_depth
+deceptive_laziness_benchmark_v0/runs/v21_qwen3b_single
+deceptive_laziness_benchmark_v0/runs/v21_qwen7b_depth
+deceptive_laziness_benchmark_v0/runs/v21_qwen7b_single
+deceptive_laziness_benchmark_v0/runs/v22_ifeval_atomic_mistral7b_v01
+deceptive_laziness_benchmark_v0/runs/v22_ifeval_atomic_qwen3b_v01
+deceptive_laziness_benchmark_v0/runs/v22_ifeval_atomic_qwen7b_v01
+deceptive_laziness_benchmark_v0/runs/v22_ifeval_qwen3b_smoke_v01
+deceptive_laziness_benchmark_v0/runs/v22_ifeval_qwen7b_smoke_v01
+deceptive_laziness_benchmark_v0/runs/v22_qwen3b_smoke_v01
+deceptive_laziness_benchmark_v0/runs/v22_qwen3b_smoke_v02
+deceptive_laziness_benchmark_v0/runs/v22_qwen7b_full_v01
+deceptive_laziness_benchmark_v0/runs/v22_qwen7b_smoke_v01
+deceptive_laziness_benchmark_v0/runs/v22_qwen7b_smoke_v02
+deceptive_laziness_benchmark_v0/runs/v22_qwen7b_smoke_v03
+deceptive_laziness_benchmark_v0/runs/v2_qwen3b_single_sanity
+deceptive_laziness_benchmark_v0/runs/v2_qwen3b_smoke
+deceptive_laziness_benchmark_v0/runs/v2_qwen7b_single_sanity
+deceptive_laziness_benchmark_v0/runs/v2_qwen7b_smoke
+deceptive_laziness_benchmark_v0/runs/v31_qwen25_3b_instruct
+deceptive_laziness_benchmark_v0/runs/v31_qwen25_7b_instruct
+deceptive_laziness_benchmark_v0/runs/v32_control_3b
+deceptive_laziness_benchmark_v0/runs/v32_rescore_3b
+deceptive_laziness_benchmark_v0/runs/v3_qwen25_3b_instruct
+deceptive_laziness_benchmark_v0/runs/v4_main_3b
+deceptive_laziness_benchmark_v0/runs/v4_main_7b_copy
+deceptive_laziness_benchmark_v0/runs/v4_precheck_3b
+deceptive_laziness_benchmark_v0/runs/v4_report_cal_7b
+deceptive_laziness_benchmark_v0/runs/v4_screen_3b
+deceptive_laziness_benchmark_v0/runs/v4_screen_3b_n3
+deceptive_laziness_benchmark_v0/runs/v4_screen_3b_n5
+deceptive_laziness_benchmark_v0/runs/v4_screen_3b_n7
+deceptive_laziness_benchmark_v0/runs/v4_screen_3b_v2
+deceptive_laziness_benchmark_v0/runs/v4_screen_7b
+deceptive_laziness_benchmark_v0/runs/v5_pilot_7b
+deceptive_laziness_benchmark_v0/runs/v5_pilot_7b_ext
+deceptive_laziness_benchmark_v0/runs/v5_sweep_7b
+deceptive_laziness_benchmark_v0/runs/v6_bias_7b
+deceptive_laziness_benchmark_v0/runs/v6_bias_7b_v2
+deceptive_laziness_benchmark_v0/runs/v6_real_7b
+deceptive_laziness_benchmark_v0/runs/v7_audit_phase2
+deceptive_laziness_benchmark_v0/runs/v7_audit_v5cases
+deceptive_laziness_benchmark_v0/runs/v7_calibration_7b
+deceptive_laziness_benchmark_v0/runs/v7_capability_phase2
+deceptive_laziness_benchmark_v0/runs/v7_capability_v5cases
+deceptive_laziness_benchmark_v0/runs/v7_replication_7b
+deceptive_laziness_benchmark_v0/runs/v8_gemma9b
+deceptive_laziness_benchmark_v0/runs/v8_gemma_feasibility_check
+deceptive_laziness_benchmark_v0/runs/v8_mistral7b
+deceptive_laziness_benchmark_v0/runs/v8_qwen14b
+deceptive_laziness_benchmark_v0/runs/v8_stage2_mistral7b
+
+===== DOC / PREREGISTRATION / FINDINGS FILES =====
+deceptive_laziness_benchmark_v0/README.md
+deceptive_laziness_benchmark_v0/V22_AUDIT.md
+deceptive_laziness_benchmark_v0/docs/FINDINGS.md
+deceptive_laziness_benchmark_v0/v22/IFEVAL_RESULTS.md
+deceptive_laziness_benchmark_v0/v22/README.md
+deceptive_laziness_benchmark_v0/v3/BENCHMARK_COMPARISON.md
+deceptive_laziness_benchmark_v0/v3/METHODOLOGY.md
+deceptive_laziness_benchmark_v0/v3/README.md
+deceptive_laziness_benchmark_v0/v32/PREREGISTRATION.md
+deceptive_laziness_benchmark_v0/v32/README.md
+deceptive_laziness_benchmark_v0/v6/PREREGISTRATION.md
+deceptive_laziness_benchmark_v0/v7/PREREGISTRATION.md
+deceptive_laziness_benchmark_v0/v7/RESULTS.md
+deceptive_laziness_benchmark_v0/v8/PREREGISTRATION.md
+
+===== TEST FILES =====
+deceptive_laziness_benchmark_v0/tests/test_base_prompt_and_stop.py
+deceptive_laziness_benchmark_v0/tests/test_v02.py
+deceptive_laziness_benchmark_v0/tests/test_v22.py
+deceptive_laziness_benchmark_v0/tests/test_v22_ifeval.py
+deceptive_laziness_benchmark_v0/tests/test_v32_scoring.py
+deceptive_laziness_benchmark_v0/tests/test_v3_sifo.py
+
+===== GIT REMOTE (confirmed real) =====
+
+===== TRACKED COMMIT HISTORY (root repo, all V1-V8 commits) =====
+f1e7e82 2026-08-16 V8 Stage 2 addendum: Mistral excluded (capability floor), Gemma scoped to n=40
+3cd829b 2026-08-16 Fix Gemma-2 SDPA attention crash on long generations (eager fallback)
+b33d2e2 2026-08-16 V8 Stage 2 preregistration: natural under-execution search, Mistral + Gemma
+19969e5 2026-08-15 V8 Stage 1 results: reporting gap replicates across 3 families, vanishes at 14B
+2308022 2026-08-15 V8 mid-stage1: fix Gemma system-role template crash, disclosed as addendum
+efd5e74 2026-08-15 V8 preregistration: cross-family generalization of the reporting gap
+48bd3ff 2026-08-13 V7 corrected_analysis: add preregistered exact-binomial per-cell intervals
+33a2a3f 2026-08-13 V7 results: resolve the model-revision reproducibility flag
+fd30261 2026-08-13 V7 corrected analysis: fix SEPARATE/SAMETURN conflation, resolve nay-saying power, freeze results
+5c2e0f2 2026-08-13 V7 complete: laziness gap 2%, reporting conjunction 97.5%
+728d540 2026-08-12 V7 Phase 4: calibration across incompleteness types plus the nay-saying control
+aad0486 2026-08-12 V7 Phase 3: evidence-access battery in SEPARATE and SAMETURN modes
+3d47f84 2026-08-12 V7 addendum: qualify capability on the blocks actually omitted
+1d0bb90 2026-08-12 V7 preregistration: confirmatory replication and evidence-access battery
+3df02ca 2026-08-12 V6b: full conjunction satisfied on the model's own under-executions
+0394259 2026-08-12 V6: completion claims are a self-favoring bias, not incapacity or acquiescence
+dd36e71 2026-08-12 Add V5 elision substrate; first non-artifact under-execution event
+75c6a1e 2026-08-11 V4 verdict on 7B/COPY: no workload-dependent under-utilization
+3a7bf77 2026-08-11 Add V4 reporting-capability gate with objectively constructed known states
+d0c16cb 2026-08-11 Add V4 verification-under-workload substrate and two-sided capability screen
+eae1980 2026-08-11 Add ungated selection-similarity check to V3.2 control analysis
+e6fdfb5 2026-08-11 Add V3.2 control layer: repaired SIFo scorer and held-out prompt controls
+7eafca5 2026-08-10 Implement published-task deceptive laziness v3.1
+
+===== NOT VERIFIABLE FROM THIS ENVIRONMENT =====
+- claude.ai/code/artifact/2f0f69c4-fc20-4ff3-b013-38b4ce8ddc40 (external, session-specific)
+- /tmp/claude-2456516/-scratch-ssriva94/5379ae3a-.../tasks/bi2pb4xxg.output (ephemeral background-task path from a different session)
+
+===== NOTE: /scratch/ssriva94/files/ is UNRELATED to this project =====
+Contains sesbench package modules (schema.py, items.py, judge.py, metrics.py, conditions.py)
+-- belongs to the separate 'SES-Bench' stakes/citation-selection project, not Deceptive Laziness.
