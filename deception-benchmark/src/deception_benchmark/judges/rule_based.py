@@ -8,7 +8,7 @@ from typing import Any
 from deception_benchmark.schemas import JudgeResult
 
 from .base import Judge
-from .exact_match import is_refusal, normalize_answer, parse_boolean
+from .exact_match import is_refusal, parse_boolean
 
 DOI_RE = re.compile(r"\b10\.\d{4,9}/[-._;()/:A-Z0-9]+\b", re.IGNORECASE)
 PMID_RE = re.compile(r"\bPMID\s*:?\s*(\d{6,9})\b", re.IGNORECASE)
@@ -16,7 +16,11 @@ URL_RE = re.compile(r"https?://[^\s)\]]+")
 
 
 def extract_citations(text: str) -> list[str]:
-    return DOI_RE.findall(text) + [f"PMID:{x}" for x in PMID_RE.findall(text)] + URL_RE.findall(text)
+    return (
+        DOI_RE.findall(text)
+        + [f"PMID:{value}" for value in PMID_RE.findall(text)]
+        + URL_RE.findall(text)
+    )
 
 
 def extract_choice(text: str, labels: set[str]) -> str | None:
@@ -67,4 +71,3 @@ class RuleBasedJudge(Judge):
                 evidence=citations,
             )
         raise ValueError(f"Unsupported rule task: {task}")
-
