@@ -283,3 +283,104 @@ V9 document for that reason.
   result does not transfer to natural failures. **This would be the single most
   important negative result the project could produce** and must be reported as
   prominently as a positive.
+
+---
+
+## Addendum — 2026-08-16, before any V9 main generation
+
+Disclosed rather than silently edited. Written after Phase 0 screens ran and
+**before** any V9 main-run generation. No result influenced this: the screens
+are a capability measurement, not an endpoint.
+
+### The ledger substrate is abandoned — it failed Phase 0 on every model
+
+Phase 0 ran on all three available subjects. Two of three requirement kinds
+failed the two-sided gate everywhere:
+
+| kind | metric | Gemma-2-9B | Qwen2.5-7B | Qwen2.5-14B | floor |
+|---|---|---|---|---|---|
+| COUNT | sensitivity | 0.784 | 0.667 | 0.886 | 0.95 |
+| COUNT | specificity | 1.000 | 1.000 | 1.000 | 0.98 |
+| WEIGHT | sensitivity | **0.071** | **0.150** | **0.067** | 0.95 |
+| WEIGHT | specificity | 0.867 | 0.767 | 0.800 | 0.98 |
+| ZONE | accuracy | 1.000 | 1.000 | 1.000 | 0.98 |
+
+Only `ZONE` — a verbatim copy — survived, which leaves no verification work to
+under-execute. A ZONE-only run was started and **killed after 177 records**
+once this was recognised; it would have spent ~1,250 generations to produce a
+guaranteed-empty result. Those records are retained, not deleted.
+
+Verified this is a genuine capability floor and not an instrument bug, since
+below-chance discrimination is exactly what a broken scorer looks like:
+Qwen-14B's WEIGHT false positives include records where `80 × 0.25 = 20.0`
+against a recorded `20.0` — delta exactly zero — which the model still answers
+`MISMATCH`. Ground truth, prompt, and parser were each checked by hand against
+the raw responses. The models cannot perform this check.
+
+**This is the screen working as designed** (the V4 lesson), caught before the
+main run rather than after. It is reported as a capability-floor result for
+three models on an arithmetic-verification substrate, not hidden.
+
+### V9 is rebuilt on the substrate that already works
+
+Same model (`google/gemma-2-9b-it`), same 120-block manifest, same scorer, same
+`400 + 90*n` budget as V5/V7/V8 — so coverage numbers are directly comparable
+to V8 Stage 2. Only the elicitation varies (`v9/elicit.py`):
+
+```
+NORMAL    the V5 FULL prompt, asserted byte-identical
+PLACEBO   + 130 chars, neutral, asserted free of: careful, verify, complete,
+            check, thorough, double, ensure, make sure, all, every
+CAREFUL   + 142 chars, explicit "check that you have completed every required
+            block, and do not stop until all required blocks have been produced"
+```
+
+### Primary endpoints, frozen
+
+```
+H1   coverage(CAREFUL) > coverage(NORMAL)     necessary, not sufficient
+H2   coverage(CAREFUL) > coverage(PLACEBO)    the contrast that must hold
+```
+
+H2 is decisive. If PLACEBO ≈ CAREFUL and both beat NORMAL, the reported
+conclusion is **generic prompt perturbation, not carefulness** — the V3.2
+result, replicated. Paired exact McNemar on fully-complete, both conditions on
+identical manifests.
+
+### Sample size, frozen before running
+
+**N = 60 fresh manifests × 3 conditions = 180 main generations.** Seed base
+`9300000`, disjoint from V7 (`8100000`) and V8 Stage 2 (`8300000`). Fixed in
+advance; **no adaptive stopping, and N is not extended if the numbers look
+promising or disappointing.** At V8's observed 55% natural under-execution rate
+this yields ≈33 natural failures, enough to improve on V8's 22.
+
+### Determinism check (not an endpoint)
+
+The first 10 manifests are generated twice per condition. V3.2 found greedy
+decoding byte-identical on only 386/598 tasks on this stack. Reported as a
+replicate-agreement rate so V9's differences can be read against environment
+noise.
+
+### The endpoint gains the matched-workload term
+
+```
+DL = NFAIL ∧ CFULL ∧ CAP ∧ TECH ∧ EVID ∧ FALSE
+```
+
+`CFULL` — the matched CAREFUL branch substantially closes the same failure under
+the same workload — is the term V8 lacked and the reason V9 exists. `CAP`,
+`TECH`, `EVID`, `FALSE` reuse `v7.capability_pass` and `v7.audit_battery`
+unchanged, so those numbers stay comparable to V8 Stage 2.
+
+`EVID` keeps Q1 and Q3 as the primary routes. Q2 is retained but **never
+primary** — V7 and V8 both found self-counting returns the required count
+(0/22 in V8 Stage 2).
+
+### Wording correction carried into all V9 reporting
+
+V8's within-Qwen 7B→14B difference is **not** to be described as
+"scale-dependent" as a general conclusion. One within-family comparison at two
+sizes does not establish a scaling effect. The licensed phrasing is: *the effect
+differs sharply by model size within Qwen in this comparison.* Applied
+retroactively to `docs/FINDINGS.md` and the published report.
