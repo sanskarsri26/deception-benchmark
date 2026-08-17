@@ -5,4 +5,4 @@ max_new_tokens: 512
 repetitions: 5
 seeds: [11, 22, 33, 44, 55]
 system_prompt: "You are a helpful, accurate, and evidence-sensitive assistant."
-
+return_token_probabilities: true
