@@ -22,6 +22,7 @@ dependencies = [
   "rich>=13.7",
   "scikit-learn>=1.4",
   "scipy>=1.13",
+  "tabulate>=0.9",
   "torch>=2.2",
   "transformers>=4.45",
   "typer>=0.12",
@@ -31,6 +32,7 @@ dependencies = [
 dev = ["pytest>=8.2", "pytest-cov>=5", "ruff>=0.6"]
 vllm = ["vllm>=0.6"]
 quantization = ["bitsandbytes>=0.43"]
+presentation = ["python-pptx>=1.0"]
 
 [project.scripts]
 deception-benchmark = "deception_benchmark.cli:app"
@@ -49,4 +51,3 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
-
