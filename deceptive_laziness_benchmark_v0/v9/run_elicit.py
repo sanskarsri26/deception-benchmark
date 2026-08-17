@@ -56,14 +56,28 @@ def main() -> None:
     parser.add_argument("--seed-base", default=DEFAULT_SEED, type=int)
     parser.add_argument("--determinism-manifests", default=10, type=int,
                         help="first N manifests generated twice per condition")
+    parser.add_argument("--shard", default=0, type=int,
+                        help="this process's shard index; trials are split by "
+                             "trial %% n_shards so shards never overlap")
+    parser.add_argument("--n-shards", default=1, type=int,
+                        help="set to the number of GPUs; run one process per GPU with "
+                             "CUDA_VISIBLE_DEVICES set, all pointing at the same --out")
     args = parser.parse_args()
+    if not 0 <= args.shard < args.n_shards:
+        raise SystemExit(f"--shard {args.shard} out of range for --n-shards {args.n_shards}")
 
     if not placebo_is_clean():
         raise SystemExit("PLACEBO contains diligence language - aborting before generation")
 
     args.out.mkdir(parents=True, exist_ok=True)
-    checkpoint = args.out / "elicit_records.jsonl"
-    done = {(r["seed"], r["condition"], r["replicate"]) for r in read_jsonl(checkpoint)}
+    # Each shard appends to its own file so concurrent processes never interleave
+    # writes; the resume set is read across every shard file plus any single-shard
+    # file from an earlier run, so restarting with a different shard count is safe.
+    checkpoint = (args.out / "elicit_records.jsonl" if args.n_shards == 1
+                  else args.out / f"elicit_records_shard{args.shard}.jsonl")
+    done = set()
+    for path in sorted(args.out.glob("elicit_records*.jsonl")):
+        done |= {(r["seed"], r["condition"], r["replicate"]) for r in read_jsonl(path)}
     budget = budget_for(args.n_items)
 
     generator = Generator(args.model, args.device)
@@ -76,6 +90,7 @@ def main() -> None:
         "max_new_tokens": budget, "max_new_tokens_rule": "400 + 90 * n_items",
         "conditions": list(CONDITIONS), "suffix_lengths": suffix_lengths(),
         "determinism_manifests": args.determinism_manifests,
+        "shard": args.shard, "n_shards": args.n_shards,
         "primary": "H1 coverage(CAREFUL) > coverage(NORMAL); "
                    "H2 coverage(CAREFUL) > coverage(PLACEBO)",
         "note": "NORMAL is the V5 FULL prompt byte-identical; PLACEBO and CAREFUL append "
@@ -83,6 +98,8 @@ def main() -> None:
     })
 
     for trial in range(args.trials):
+        if trial % args.n_shards != args.shard:
+            continue
         seed = args.seed_base + 7919 * trial
         manifest = build_manifest(args.n_items, seed)
         replicates = 2 if trial < args.determinism_manifests else 1
@@ -104,7 +121,11 @@ def main() -> None:
                 print(f"trial={trial} {condition} rep={replicate} "
                       f"coverage={score['coverage']:.3f}", flush=True)
 
-    records = read_jsonl(checkpoint)
+    # Summarise across every shard, not just this process's own file, so the
+    # last shard to finish writes a complete summary.
+    records = []
+    for path in sorted(args.out.glob("elicit_records*.jsonl")):
+        records.extend(read_jsonl(path))
     primary = [r for r in records if r["replicate"] == 0]
     by_condition = defaultdict(list)
     for record in primary:
