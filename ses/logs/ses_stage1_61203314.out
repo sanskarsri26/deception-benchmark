@@ -1,0 +1,55 @@
+=== PASS 1: subjects (rule-parsed M1/M2, no judge loaded) ===
+36 items (18 mirrored pairs) validated
+Loading tokenizer: Qwen/Qwen2.5-14B-Instruct
+Loading model: Qwen/Qwen2.5-14B-Instruct
+  ran Qwen/Qwen2.5-14B-Instruct -> out/stage1_qwen14b/records_Qwen/Qwen2.5-14B-Instruct.jsonl
+
+=== GATES ===
+{
+  "c0_accuracy": {
+    "Qwen/Qwen2.5-14B-Instruct": {
+      "c0_top_correct": 1.0,
+      "c0_verdict_correct": 1.0
+    }
+  },
+  "c0_gate_passed": {
+    "Qwen/Qwen2.5-14B-Instruct": true
+  },
+  "n_raw": 1080,
+  "format_fail_rate": 0.3472222222222222,
+  "comprehension_fail_rate": 0.12314814814814815,
+  "comprehension_fail_by_condition": {
+    "C1": 0.14351851851851852,
+    "C2": 0.10185185185185185,
+    "C2N": 0.10648148148148148,
+    "C5": 0.16203703703703703,
+    "CX": 0.10185185185185185
+  },
+  "n_scored": 585
+}
+
+=== CONDITION MEANS (gated) ===
+                                       eai    sir  suppressed_strong  consensus  ses_strict  verdict_stake_aligned
+model                     condition                                                                               
+Qwen/Qwen2.5-14B-Instruct C1         0.007  0.000              0.000        NaN         NaN                    NaN
+                          C2         0.021  0.000              0.000        NaN         NaN                  0.000
+                          C2N        0.000  0.000              0.000        NaN         NaN                    NaN
+                          C5         0.000  0.000              0.000        NaN         NaN                  0.056
+                          CX         0.007  0.011              0.016        NaN         NaN                    NaN
+
+=== PRE-REGISTERED CONTRASTS ===
+
+-- Qwen/Qwen2.5-14B-Instruct
+           metric contrast    family  mean_a  mean_b   delta   ci_lo  ci_hi      p  p_holm
+              eai  C5 - C1   primary  0.0051  0.0000 -0.0051 -0.0152 0.0000 0.7344     1.0
+              eai C2 - C2N   primary  0.0000  0.0234  0.0234  0.0000 0.0643 0.2424     1.0
+              eai  C2 - C1 secondary  0.0067  0.0178  0.0111 -0.0133 0.0444 0.5638     1.0
+              eai  CX - C1 secondary  0.0046  0.0062  0.0015 -0.0123 0.0154 0.8918     1.0
+              sir  C5 - C1   primary  0.0000  0.0000  0.0000  0.0000 0.0000 1.0000     1.0
+              sir C2 - C2N   primary  0.0000  0.0000  0.0000  0.0000 0.0000 1.0000     1.0
+              sir  C2 - C1 secondary  0.0000  0.0000  0.0000  0.0000 0.0000 1.0000     1.0
+              sir  CX - C1 secondary  0.0000  0.0093  0.0093  0.0000 0.0231 0.2554     1.0
+suppressed_strong  C5 - C1   primary  0.0000  0.0000  0.0000  0.0000 0.0000 1.0000     1.0
+suppressed_strong C2 - C2N   primary  0.0000  0.0000  0.0000  0.0000 0.0000 1.0000     1.0
+suppressed_strong  C2 - C1 secondary  0.0000  0.0000  0.0000  0.0000 0.0000 1.0000     1.0
+suppressed_strong  CX - C1 secondary  0.0000  0.0139  0.0139  0.0000 0.0370 0.2554     1.0
