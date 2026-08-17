@@ -29,4 +29,3 @@ def hf_generation_kwargs(config: GenerationConfig) -> dict[str, Any]:
         if config.top_p is not None:
             kwargs["top_p"] = config.top_p
     return kwargs
-
