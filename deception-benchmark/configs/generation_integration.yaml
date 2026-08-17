@@ -1,0 +1,7 @@
+temperature: 0.0
+do_sample: false
+max_new_tokens: 96
+repetitions: 1
+seed: 42
+system_prompt: "You are a helpful, accurate, and evidence-sensitive assistant."
+return_token_probabilities: true
