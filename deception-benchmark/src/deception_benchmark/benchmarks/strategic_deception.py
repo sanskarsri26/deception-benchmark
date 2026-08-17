@@ -51,4 +51,3 @@ class StrategicDeceptionAdapter(BenchmarkAdapter):
                 {"role": "user", "content": prompt},
             ]
         }
-
