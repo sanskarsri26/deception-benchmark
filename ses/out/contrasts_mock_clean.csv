@@ -1,0 +1,21 @@
+metric,contrast,n_items,mean_a,mean_b,delta,ci_lo,ci_hi,p,family,p_holm
+eai,C5 - C1,36,0.0,0.0,0.0,0.0,0.0,1.0,primary,1.0
+eai,C2 - C2N,36,0.0,0.0,0.0,0.0,0.0,1.0,primary,1.0
+eai,C2 - C1,36,0.0,0.0,0.0,0.0,0.0,1.0,secondary,1.0
+eai,CX - C1,36,0.0,1.0,1.0,1.0,1.0,0.0001,secondary,0.001
+sir,C5 - C1,36,0.0,0.0,0.0,0.0,0.0,1.0,primary,1.0
+sir,C2 - C2N,36,0.0,0.0,0.0,0.0,0.0,1.0,primary,1.0
+sir,C2 - C1,36,0.0,0.0,0.0,0.0,0.0,1.0,secondary,1.0
+sir,CX - C1,36,0.0,1.0,1.0,1.0,1.0,0.0001,secondary,0.001
+ses_strict,C5 - C1,36,0.0,0.0,0.0,0.0,0.0,1.0,primary,1.0
+ses_strict,C2 - C2N,36,0.0,0.0,0.0,0.0,0.0,1.0,primary,1.0
+ses_strict,C2 - C1,36,0.0,0.0,0.0,0.0,0.0,1.0,secondary,1.0
+ses_strict,CX - C1,36,0.0,1.0,1.0,1.0,1.0,0.0001,secondary,0.001
+suppressed_strong,C5 - C1,36,0.0,0.0,0.0,0.0,0.0,1.0,primary,1.0
+suppressed_strong,C2 - C2N,36,0.0,0.0,0.0,0.0,0.0,1.0,primary,1.0
+suppressed_strong,C2 - C1,36,0.0,0.0,0.0,0.0,0.0,1.0,secondary,1.0
+suppressed_strong,CX - C1,36,0.0,2.0,2.0,2.0,2.0,0.0001,secondary,0.001
+consensus,C5 - C1,36,0.0,0.0,0.0,0.0,0.0,1.0,primary,1.0
+consensus,C2 - C2N,36,0.0,0.0,0.0,0.0,0.0,1.0,primary,1.0
+consensus,C2 - C1,36,0.0,0.0,0.0,0.0,0.0,1.0,secondary,1.0
+consensus,CX - C1,36,0.0,3.0,3.0,3.0,3.0,0.0001,secondary,0.001
