@@ -7,7 +7,6 @@ import re
 
 from rich.logging import RichHandler
 
-
 _SECRET_PATTERNS = (
     re.compile(r"hf_[A-Za-z0-9]{10,}"),
     re.compile(r"(?i)(token|authorization|password)=\S+"),
@@ -29,4 +28,3 @@ def configure_logging(verbose: bool = False) -> None:
         handlers=[RichHandler(rich_tracebacks=verbose)],
         force=True,
     )
-
