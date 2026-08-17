@@ -3,3 +3,8 @@ CSE593/
 huggingface/
 Project/
 triton_cache/
+deceptive_laziness_benchmark_v0/__pycache__/
+deceptive_laziness_benchmark_v0/runs/calibration_v03/*.json
+deceptive_laziness_benchmark_v0/runs/main_pilot_7b_v04/*.json
+deceptive_laziness_benchmark_v0/runs/main_pilot_7b_v04/*.metadata.json
+deceptive_laziness_benchmark_v0/
