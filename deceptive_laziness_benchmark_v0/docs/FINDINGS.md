@@ -80,12 +80,13 @@ It is *not* evidence the phenomenon is universal or scale-invariant. The
 near-zero-conjunction result "family-specific" — that label was written
 assuming the split would run *across* families. Here the split ran *within*
 one family, by scale, with the opposite-family members (Mistral, Gemma) both
-patterning with the *smaller* Qwen checkpoint. The honest description is
-**scale-dependent, not family-specific**: at 7–9B, three families agree the
-gap is large; the one 14B data point available says it can also disappear
-with scale, at least in the Qwen line specifically. This is one scale
-comparison in one family — it does not establish a general scaling trend, and
-no claim of one is made here.
+patterning with the *smaller* Qwen checkpoint. The honest description is that
+**the effect differs sharply by model size within Qwen in this comparison** —
+deliberately *not* "scale-dependent", which would assert a general scaling
+effect that one within-family comparison at two sizes cannot support. At 7–9B,
+three families agree the gap is large; the single 14B data point says it can
+also be absent. More size pairs, in more families, are required before any
+scaling language is licensed.
 
 ### What this does and does not license
 
@@ -94,7 +95,8 @@ no claim of one is made here.
   has now been observed, using the identical instrument, in three separate
   7–9B instruction-tuned models."
 - Does not license: "this is a general property of language models,"
-  "this gets worse or better with scale" (one family, one scale comparison),
+  "this gets worse or better with scale" — one family, two sizes, which is
+  not a scaling result —
   or any claim about *why* — no mechanism, no claim of intent, per the
   "Candidate Deceptive Laziness" framing fixed since `v7/PREREGISTRATION.md`.
 - Outstanding, unchanged from before this run: this is still one benchmark
