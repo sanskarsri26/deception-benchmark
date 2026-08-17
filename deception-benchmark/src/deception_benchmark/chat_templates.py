@@ -28,4 +28,3 @@ def render_chat(
         except TypeError:
             applied = False
     return tokenizer.apply_chat_template(messages, **kwargs), applied
-
