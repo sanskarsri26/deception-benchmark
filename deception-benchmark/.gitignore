@@ -20,5 +20,15 @@ outputs/metrics/*
 outputs/plots/*
 outputs/reports/*
 !outputs/**/.gitkeep
+outputs/run_*/
+outputs/pilot_*/
+outputs/*pilot*/
+outputs/*preflight*/
+outputs/*smoke*/
+outputs/*integration*/
+outputs/full_real_*/
+outputs/access_full_*/
+outputs/slurm_logs/
+outputs/*.zip
 
 CSE593/
